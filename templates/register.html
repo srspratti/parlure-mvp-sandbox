@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}Créer un compte{% endblock %}
+{% block body %}
+<div class="card" style="max-width:420px;margin:3rem auto">
+  <p class="eyebrow">Première visite</p>
+  <h1>Créer un compte</h1>
+  <div id="msg"></div>
+  <label for="name">Nom</label><input id="name" autocomplete="name">
+  <label for="email">Courriel</label><input id="email" type="email" autocomplete="email">
+  <label for="pw">Mot de passe</label><input id="pw" type="password" autocomplete="new-password">
+  <label for="role">Je suis…</label>
+  <select id="role"><option value="learner">Apprenant·e</option><option value="teacher">Enseignant·e</option></select>
+  <p class="small muted" style="margin-top:.6rem">En créant un compte, tu consens au traitement de tes
+  données au Canada (Loi 25). Les consentements détaillés (notes vocales, visibilité) se gèrent dans le profil.</p>
+  <p style="margin-top:.6rem"><button class="btn" onclick="doRegister()">Créer mon compte</button>
+  <a href="/login" style="margin-left:.8rem">J'ai déjà un compte</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}{% block title %}Mes cours{% endblock %}
+{% block body %}
+<p class="eyebrow">Salut {{ user.name.split(' ')[0] }} 👋</p>
+<h1>Qu'est-ce qu'on apprend aujourd'hui ?</h1>
+
+<div class="card">
+  <p class="eyebrow">Apprentissage minute (F6)</p>
+  <div class="field-row">
+    <div style="max-width:180px">
+      <label for="mins">J'ai…</label>
+      <select id="mins">
+        <option value="5">5 minutes</option>
+        <option value="10" selected>10 minutes</option>
+        <option value="15">15 minutes</option>
+        <option value="25">25 minutes</option>
+      </select>
+    </div>
+    <div style="flex:0"><button class="btn" onclick="timeFit()">Propose-moi quoi faire</button></div>
+  </div>
+  <div id="fit-results"></div>
+</div>
+
+<h2>Mes cours</h2>
+{% if not my_courses %}<p class="muted">Aucune inscription pour l'instant — choisis un cours ci-dessous.</p>{% endif %}
+{% for row in my_courses %}
+<div class="card">
+  <div class="mod-head"><h3 style="margin:0"><a href="/app/course/{{ row.c.id }}">{{ row.c.title }}</a></h3>
+    <span class="pill b">{{ row.pct }} %</span></div>
+  <div class="progressbar"><div style="width:{{ row.pct }}%"></div></div>
+  <p class="small muted">{{ row.c.description[:140] }}</p>
+  <a class="btn small" href="/app/course/{{ row.c.id }}">Continuer</a>
+  <a class="btn small ghost" href="/app/course/{{ row.c.id }}/voice">🎙️ Fil vocal</a>
+  <a class="btn small ghost" href="/app/course/{{ row.c.id }}/ask">❓ Poser une question</a>
+</div>
+{% endfor %}
+
+{% if catalog %}
+<h2>Catalogue</h2>
+{% for c in catalog %}
+<div class="card">
+  <div class="mod-head"><h3 style="margin:0">{{ c.title }}</h3>
+    <span class="pill mut">par {{ c.teacher.name }}</span></div>
+  <p class="small muted">{{ c.description[:160] }}</p>
+  <button class="btn small" onclick="enroll({{ c.id }})">M'inscrire</button>
+</div>
+{% endfor %}
+{% endif %}
+
+{% if notes %}
+<h2>Dernières notifications</h2>
+<div class="card">
+  {% for n in notes %}
+  <div class="n small" style="padding:.35rem 0;border-bottom:1px solid var(--frost)">
+    {% if not n.read %}<span class="pill a">nouveau</span>{% endif %}
+    {{ n.message }} {% if n.link %}<a href="{{ n.link }}">ouvrir</a>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

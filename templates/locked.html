@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Module verrouillé{% endblock %}
+{% block body %}
+<div class="card" style="max-width:480px;margin:3rem auto;text-align:center">
+  <h1>🔒 Pas encore !</h1>
+  <p>{{ reason or "Termine d'abord les modules obligatoires précédents." }}</p>
+  <a class="btn" href="/app/course/{{ lesson.module.course_id }}">Retour au parcours</a>
+</div>
+{% endblock %}

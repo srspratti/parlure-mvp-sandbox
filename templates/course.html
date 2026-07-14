@@ -1,0 +1,60 @@
+{% extends "base.html" %}{% block title %}{{ course.title }}{% endblock %}
+{% block body %}
+<p class="eyebrow">{{ 'Brouillon — visible par toi seulement' if course.status=='draft' else 'Parcours' }}</p>
+<h1>{{ course.title }}</h1>
+<p class="muted">{{ course.description }}</p>
+<p>
+  <a class="btn small ghost" href="/app/course/{{ course.id }}/voice">🎙️ Fil vocal avec le prof</a>
+  <a class="btn small ghost" href="/app/course/{{ course.id }}/ask">❓ Poser une question</a>
+  <button class="btn small ghost" onclick="requestLive({{ course.id }})">📅 Demander une classe en direct</button>
+</p>
+
+{% set completed = rows|selectattr('completed')|list|length %}
+<ul class="rail" style="--rail-progress:{{ (100 * completed / rows|length)|round|int if rows else 0 }}%">
+{% for row in rows %}
+  <li class="{{ 'done' if row.completed else ('open' if row.unlocked else 'locked') }}">
+    <span class="waypoint">{{ '✓' if row.completed else loop.index }}</span>
+    <div class="mod-head">
+      <h3>{{ row.module.title }}</h3>
+      <span class="pill mut">{{ row.module.est_minutes }} min</span>
+      {% if row.module.mandatory %}<span class="pill b">obligatoire</span>{% endif %}
+      {% if not row.unlocked %}<span class="pill a">🔒 verrouillé</span>{% endif %}
+    </div>
+    {% if row.unlocked %}
+      {% for item in row.lessons %}
+      <div class="lesson-line">
+        <span class="tick">{{ '✓' if item.done else '·' }}</span>
+        <a href="/app/lesson/{{ item.l.id }}">{{ item.l.title }}</a>
+        <span class="pill mut">{{ item.l.type }}</span>
+        <span class="muted small">{{ item.l.est_minutes }} min</span>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="lock-reason">{{ row.lock_reason }}</p>
+    {% endif %}
+  </li>
+{% endfor %}
+</ul>
+
+{% if is_teacher %}
+<div class="card">
+  <p class="eyebrow">Outils enseignant</p>
+  {% if course.status=='draft' %}
+  <button class="btn spruce" onclick="publishCourse({{ course.id }})">Publier ce cours</button>
+  <span class="small muted">Porte de validation nº 2 — rien n'atteint les élèves avant ce clic.</span>
+  {% else %}
+  <p class="small muted">Ajouter du contenu à la volée (les élèves inscrits seront notifiés — F1.6) :</p>
+  <div class="field-row">
+    <div><label>Module</label>
+      <select id="al-module">{% for row in rows %}<option value="{{ row.module.id }}">{{ row.module.title }}</option>{% endfor %}</select></div>
+    <div><label>Titre</label><input id="al-title" placeholder="Expression de la semaine"></div>
+    <div style="max-width:110px"><label>Minutes</label><input id="al-min" type="number" value="4"></div>
+  </div>
+  <label>Contenu (markdown simple)</label>
+  <textarea id="al-body" rows="3" placeholder="### Nouvelle expression…"></textarea>
+  <p><button class="btn small" onclick="addLesson({{ course.id }})">Ajouter la leçon</button></p>
+  {% endif %}
+  <div id="teach-msg"></div>
+</div>
+{% endif %}
+{% endblock %}

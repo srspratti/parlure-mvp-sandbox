@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% block title %}{{ lesson.title }}{% endblock %}
+{% block body %}
+<p class="eyebrow"><a href="/app/course/{{ course.id }}">{{ course.title }}</a> · {{ lesson.type }} · {{ lesson.est_minutes }} min
+{% if lesson.ai_generated %} · <span class="pill a" title="Généré par IA, révisé par l'enseignant·e">contenu assisté par IA</span>{% endif %}</p>
+<h1>{{ lesson.title }}</h1>
+
+{% if lesson.type == 'quiz' %}
+  <div id="quiz"></div>
+  <p><button class="btn" id="quiz-submit" onclick="submitQuiz({{ lesson.id }})">Corriger mon quiz</button></p>
+  <div id="quiz-result"></div>
+
+{% elif lesson.type == 'audio' %}
+  <div class="lesson-body">{{ (content.body or '') | md | safe }}</div>
+  {% if content.audio_url %}<audio controls src="{{ content.audio_url }}"></audio>
+  {% else %}<div class="flash">🔊 En production : cet audio est généré en voix <b>fr-CA</b> (TTS québécois) ou enregistré par le prof. Ci-dessous, la transcription à lire à voix haute.</div>{% endif %}
+  {% if content.transcript %}<h2>Transcription</h2><div class="transcript">{{ content.transcript }}</div>{% endif %}
+  {% if not done %}<p><button class="btn spruce" onclick="completeLesson({{ lesson.id }})">J'ai terminé cette écoute ✓</button></p>{% endif %}
+
+{% elif lesson.type == 'speaking' %}
+  <div class="card">
+    <p class="eyebrow">Consigne orale</p>
+    <p style="font-size:1.05rem">{{ content.prompt }}</p>
+    {% if content.model_answer %}<details><summary class="small muted">Exemple de réponse</summary>
+      <p class="transcript">{{ content.model_answer }}</p></details>{% endif %}
+    <p><a class="btn" href="/app/course/{{ course.id }}/voice">🎙️ Enregistrer ma réponse dans le fil vocal</a>
+    {% if not done %}<button class="btn ghost" onclick="completeLesson({{ lesson.id }})">Marquer comme fait</button>{% endif %}</p>
+  </div>
+
+{% else %}
+  <div class="lesson-body card">{{ (content.body or '') | md | safe }}</div>
+  {% if not done %}<p><button class="btn spruce" onclick="completeLesson({{ lesson.id }})">Leçon terminée ✓</button></p>{% endif %}
+{% endif %}
+
+{% if done %}<p class="flash">✓ Déjà complété — bravo !</p>{% endif %}
+{% endblock %}
+{% block script %}
+{% if quiz_json %}<script>renderQuiz({{ quiz_json | safe }});</script>{% endif %}
+{% endblock %}

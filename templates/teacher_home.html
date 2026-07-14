@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block title %}Tableau de bord{% endblock %}
+{% block body %}
+<p class="eyebrow">Espace enseignant</p>
+<h1>Bonjour {{ user.name.split(' ')[0] }}</h1>
+<p><a class="btn" href="/teach/builder">➕ Créer un cours à partir d'un PDF (IA)</a></p>
+
+<div class="grid2">
+  <div class="card"><p class="eyebrow">File des questions (F5)</p><div id="qq">Chargement…</div></div>
+  <div class="card"><p class="eyebrow">Demandes de classes en direct (F4)</p><div id="live">Chargement…</div></div>
+</div>
+
+<h2>Mes cours & progression des élèves (F8)</h2>
+<div id="courses">Chargement…</div>
+
+<h2>Fils vocaux</h2>
+<p class="small muted">Ouvre un cours ci-dessus puis « Fil vocal » pour écouter et répondre aux élèves.
+Les notes IA (prononciation/grammaire) apparaissent en encadré pointillé — visibles par toi seulement.</p>
+{% for c in courses %}
+  <a class="btn small ghost" href="/app/course/{{ c.id }}/voice">🎙️ {{ c.title }}</a>
+{% endfor %}
+{% endblock %}
+{% block script %}
+<script>loadTeacherDashboard();</script>
+{% endblock %}

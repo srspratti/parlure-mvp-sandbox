@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% block title %}Fil vocal{% endblock %}
+{% block body %}
+<p class="eyebrow"><a href="/app/course/{{ course.id }}">{{ course.title }}</a></p>
+<h1>🎙️ Pratique orale</h1>
+{% if user.role == 'learner' %}
+<p class="small muted">Palier <b>{{ user.tier }}</b> — quota : {{ quota }} fil(s) vocal(aux) / mois.
+Ton prof répond avec sa voix ; l'IA n'assiste que le prof, jamais à ta place.</p>
+{% endif %}
+
+{% if not threads %}
+<div class="card">
+  <p>Aucun fil vocal pour l'instant.</p>
+  {% if user.role == 'learner' %}
+  <div class="field-row">
+    <div><label for="vt-title">Sujet</label><input id="vt-title" value="Ma présentation (30 s)"></div>
+    <div style="flex:0"><button class="btn" onclick="createThread({{ course.id }})">Ouvrir un fil vocal</button></div>
+  </div>
+  <div id="vt-msg"></div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% for t in threads %}
+<div class="card">
+  <div class="mod-head"><h3 style="margin:0">{{ t.title }}</h3>
+    <span class="pill mut">{{ t.messages|length }} message(s)</span></div>
+  <div id="thread-{{ t.id }}" class="thread" data-thread="{{ t.id }}"></div>
+  <div class="rec" id="rec-{{ t.id }}">
+    <span class="dot"></span>
+    <button class="btn" onclick="toggleRec({{ t.id }})" id="recbtn-{{ t.id }}">● Enregistrer</button>
+    <input id="note-{{ t.id }}" placeholder="Note écrite (optionnel)" style="flex:1;min-width:160px">
+  </div>
+  <div id="rec-msg-{{ t.id }}" class="small muted"></div>
+</div>
+{% endfor %}
+{% endblock %}
+{% block script %}
+<script>document.querySelectorAll('.thread').forEach(el => loadThread(el.dataset.thread));</script>
+{% endblock %}

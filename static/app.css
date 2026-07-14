@@ -1,0 +1,131 @@
+/* Parlure UI — "route nord" theme.
+   Palette: paper #F6F8FA · ink #16324F · bleu #2B5CAD · spruce #3E7C4F
+            frost #DBE4EF · amber #B96A14 (locks/warnings)
+   Type: Archivo (display), system stack (body), Archivo Narrow (labels).
+   Signature: the module rail — a vertical route with waypoint markers. */
+:root{
+  --paper:#F6F8FA; --card:#FFFFFF; --ink:#16324F; --muted:#5B6B7E;
+  --bleu:#2B5CAD; --bleu-deep:#1E4483; --spruce:#3E7C4F; --frost:#DBE4EF;
+  --amber:#B96A14; --danger:#A33B3B; --radius:12px;
+  --shadow:0 1px 2px rgba(22,50,79,.06),0 4px 14px rgba(22,50,79,.06);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,.brand{font-family:Archivo,system-ui,sans-serif;letter-spacing:-.01em}
+h1{font-size:1.7rem;font-weight:800;margin:.2rem 0 1rem}
+h2{font-size:1.15rem;font-weight:700;margin:1.6rem 0 .6rem}
+a{color:var(--bleu);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:880px;margin:0 auto;padding:1.2rem 1rem 4rem}
+
+/* top bar */
+.topbar{display:flex;align-items:center;gap:1.2rem;background:var(--card);
+  border-bottom:1px solid var(--frost);padding:.65rem 1rem;position:sticky;top:0;z-index:5}
+.brand{font-weight:800;font-size:1.25rem;color:var(--ink)}
+.brand span{color:var(--bleu)}.brand em{color:var(--amber);font-style:normal}
+.topbar nav{display:flex;gap:1rem;font-family:"Archivo Narrow",sans-serif;font-weight:600}
+.topbar nav a{color:var(--ink)}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:.7rem}
+.who{font-size:.9rem}.who small{color:var(--muted);text-transform:uppercase;
+  font-family:"Archivo Narrow";letter-spacing:.04em;margin-left:.25rem}
+.bell{position:relative;background:none;border:0;font-size:1.05rem;cursor:pointer}
+.bell i{position:absolute;top:-6px;right:-8px;background:var(--amber);color:#fff;
+  font-style:normal;font-size:.65rem;border-radius:99px;padding:0 5px;font-weight:700}
+.drawer{position:fixed;right:12px;top:54px;width:min(340px,92vw);background:var(--card);
+  border:1px solid var(--frost);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:.6rem;z-index:9;max-height:60vh;overflow:auto}
+.drawer .n{padding:.5rem .4rem;border-bottom:1px solid var(--frost);font-size:.9rem}
+.drawer .n:last-child{border:0}.drawer .n small{color:var(--muted);display:block}
+
+/* cards, buttons, forms */
+.card{background:var(--card);border:1px solid var(--frost);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:1rem 1.1rem;margin:.7rem 0}
+.btn{display:inline-block;background:var(--bleu);color:#fff;border:0;cursor:pointer;
+  border-radius:9px;padding:.55rem 1rem;font-weight:700;font-family:Archivo;font-size:.92rem}
+.btn:hover{background:var(--bleu-deep)}.btn:disabled{opacity:.5;cursor:default}
+.btn.spruce{background:var(--spruce)}.btn.ghost,button.ghost{background:transparent;
+  color:var(--bleu);border:1.5px solid var(--frost);border-radius:9px;
+  padding:.5rem .9rem;cursor:pointer;font-weight:600}
+.btn.small{padding:.3rem .7rem;font-size:.82rem}
+input,textarea,select{width:100%;padding:.6rem .7rem;border:1.5px solid var(--frost);
+  border-radius:9px;font:inherit;background:#fff;color:var(--ink)}
+input:focus,textarea:focus{outline:2px solid var(--bleu);outline-offset:1px}
+label{display:block;font-family:"Archivo Narrow";font-weight:600;font-size:.85rem;
+  text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:.8rem 0 .25rem}
+.field-row{display:flex;gap:.6rem;align-items:end;flex-wrap:wrap}
+.field-row>div{flex:1;min-width:140px}
+.eyebrow{font-family:"Archivo Narrow";text-transform:uppercase;letter-spacing:.08em;
+  font-size:.75rem;color:var(--muted);font-weight:600}
+.pill{display:inline-block;font-size:.72rem;font-weight:700;border-radius:99px;
+  padding:.1rem .55rem;font-family:"Archivo Narrow";letter-spacing:.03em}
+.pill.b{background:#E7EEFA;color:var(--bleu-deep)}.pill.g{background:#E6F0E8;color:var(--spruce)}
+.pill.a{background:#F7ECDD;color:var(--amber)}.pill.mut{background:var(--frost);color:var(--muted)}
+.muted{color:var(--muted)}.small{font-size:.86rem}
+.flash{border-left:4px solid var(--spruce);background:#EFF6F0;padding:.6rem .8rem;
+  border-radius:8px;margin:.6rem 0}
+.flash.err{border-color:var(--danger);background:#FBEFEF}
+
+/* signature: the module rail */
+.rail{list-style:none;margin:0;padding:0;position:relative}
+.rail:before{content:"";position:absolute;left:17px;top:10px;bottom:10px;
+  width:3px;background:linear-gradient(var(--bleu) 0 0) no-repeat, var(--frost);
+  background-size:100% var(--rail-progress,0%);border-radius:3px}
+.rail li{position:relative;padding:.2rem 0 .2rem 48px;margin:.85rem 0}
+.waypoint{position:absolute;left:5px;top:6px;width:27px;height:27px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:800;
+  font-family:Archivo;background:#fff;border:3px solid var(--frost);color:var(--muted)}
+li.open .waypoint{border-color:var(--bleu);color:var(--bleu)}
+li.done .waypoint{border-color:var(--spruce);background:var(--spruce);color:#fff}
+li.locked{opacity:.62}
+li.locked .waypoint{border-style:dashed}
+.mod-head{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}
+.mod-head h3{margin:0;font-size:1.02rem}
+.lock-reason{color:var(--amber);font-size:.84rem;margin:.15rem 0 0}
+.lesson-line{display:flex;gap:.5rem;align-items:center;font-size:.92rem;margin:.3rem 0}
+.lesson-line .tick{width:1.1em;color:var(--spruce)}
+.progressbar{height:7px;background:var(--frost);border-radius:99px;overflow:hidden;margin:.4rem 0}
+.progressbar>div{height:100%;background:var(--bleu);border-radius:99px}
+
+/* lesson content */
+.lesson-body h3{margin-top:1.2rem}
+.lesson-body table{border-collapse:collapse;margin:.8rem 0;width:100%;font-size:.93rem}
+.lesson-body th,.lesson-body td{border:1px solid var(--frost);padding:.45rem .6rem;text-align:left}
+.lesson-body th{background:#EEF3F9;font-family:"Archivo Narrow";text-transform:uppercase;
+  font-size:.75rem;letter-spacing:.05em}
+.lesson-body blockquote{border-left:4px solid var(--bleu);margin:.8rem 0;
+  padding:.4rem .8rem;background:#EFF3FA;border-radius:0 8px 8px 0}
+.qc{color:var(--bleu-deep);font-weight:600}
+.transcript{white-space:pre-line;background:#F2F5F9;border-radius:10px;padding:.8rem 1rem}
+
+/* quiz */
+.qz{margin:1rem 0;padding:.9rem 1rem;border:1.5px solid var(--frost);border-radius:10px}
+.qz p{margin:.1rem 0 .5rem;font-weight:600}
+.qz label{display:flex;gap:.5rem;align-items:center;text-transform:none;letter-spacing:0;
+  font-family:inherit;font-size:.95rem;font-weight:500;color:var(--ink);margin:.3rem 0;cursor:pointer}
+.qz input{width:auto}
+.qz.good{border-color:var(--spruce);background:#F2F8F3}
+.qz.bad{border-color:var(--danger);background:#FBF2F2}
+.explain{font-size:.86rem;color:var(--muted);margin-top:.4rem}
+
+/* voice */
+.vmsg{display:flex;flex-direction:column;gap:.15rem;max-width:85%;margin:.5rem 0;
+  padding:.6rem .8rem;border-radius:12px;background:#EDF2F9}
+.vmsg.mine{margin-left:auto;background:#E6F0E8}
+.vmsg audio{width:100%;margin-top:.3rem}
+.ai-notes{border:1.5px dashed var(--amber);border-radius:10px;padding:.5rem .7rem;
+  font-size:.85rem;background:#FDF7EE;margin-top:.35rem}
+.rec{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.rec .dot{width:10px;height:10px;border-radius:50%;background:var(--danger);
+  animation:blink 1s infinite;display:none}
+.rec.on .dot{display:block}
+@keyframes blink{50%{opacity:.2}}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}}
+table.roster{width:100%;border-collapse:collapse;font-size:.9rem}
+table.roster th,table.roster td{padding:.4rem .5rem;border-bottom:1px solid var(--frost);text-align:left}
+table.roster th{font-family:"Archivo Narrow";text-transform:uppercase;font-size:.72rem;
+  letter-spacing:.06em;color:var(--muted)}
+.foot{max-width:880px;margin:2rem auto;padding:0 1rem;color:var(--muted);font-size:.8rem}
+:focus-visible{outline:2px solid var(--bleu);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

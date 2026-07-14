@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block title %}Créer un cours (IA){% endblock %}
+{% block body %}
+<p class="eyebrow">Bâtisseur de cours IA (F1)</p>
+<h1>Du PDF au cours structuré</h1>
+<p class="muted">1&nbsp;· Téléverse ton matériel &nbsp;→&nbsp; 2&nbsp;· <b>Tu approuves le plan</b> (porte nº 1)
+&nbsp;→&nbsp; 3&nbsp;· L'IA rédige le brouillon &nbsp;→&nbsp; 4&nbsp;· <b>Tu révises puis publies</b> (porte nº 2).</p>
+
+<div class="card">
+  <label for="b-file">Fichier source (PDF, .md ou .txt)</label>
+  <input id="b-file" type="file" accept=".pdf,.txt,.md">
+  <label for="b-instr">Tes consignes pédagogiques</label>
+  <textarea id="b-instr" rows="3" placeholder="Ex. : Cours A2 sur les expressions québécoises du quotidien, 4 modules, orienté compréhension orale, public : nouveaux arrivants."></textarea>
+  <p><button class="btn" id="b-go" onclick="builderStart()">Analyser et proposer un plan</button></p>
+  <div id="b-status"></div>
+</div>
+
+<div id="b-outline"></div>
+
+{% if jobs %}
+<h2>Jobs récents</h2>
+<div class="card">
+{% for j in jobs %}
+  <p class="small" style="margin:.25rem 0">
+    <span class="pill {{ 'g' if j.status in ('generated','published') else ('a' if j.status=='failed' else 'b') }}">{{ j.status }}</span>
+    {{ j.filename }} — {{ j.created_at.strftime('%d %b %H:%M') }}
+    {% if j.course_id %}· <a href="/app/course/{{ j.course_id }}">ouvrir le brouillon</a>{% endif %}
+    {% if not j.used_ai %}<span class="pill mut">mode démo</span>{% endif %}
+  </p>
+{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

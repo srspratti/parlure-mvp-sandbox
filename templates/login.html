@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Connexion{% endblock %}
+{% block body %}
+<div class="card" style="max-width:420px;margin:3rem auto">
+  <p class="eyebrow">Bienvenue</p>
+  <h1>Connexion</h1>
+  <div id="msg"></div>
+  <label for="email">Courriel</label><input id="email" type="email" autocomplete="email">
+  <label for="pw">Mot de passe</label><input id="pw" type="password" autocomplete="current-password">
+  <p style="margin-top:1rem"><button class="btn" onclick="doLogin()">Se connecter</button>
+  <a href="/register" style="margin-left:.8rem">Créer un compte</a></p>
+  <p class="small muted">Comptes démo — prof : <b>prof@parlure.app</b> / <b>demo1234</b> ·
+  élève : <b>eleve@parlure.app</b> / <b>demo1234</b></p>
+</div>
+{% endblock %}

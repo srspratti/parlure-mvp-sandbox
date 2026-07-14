@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Parlure{% endblock %} · Parlure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Archivo+Narrow:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">par<span>lure</span><em>·</em></a>
+  {% if user %}
+  <nav>
+    {% if user.role in ('teacher','admin') %}
+      <a href="/teach">Tableau de bord</a>
+      <a href="/teach/builder">Créer un cours (IA)</a>
+    {% else %}
+      <a href="/app">Mes cours</a>
+    {% endif %}
+  </nav>
+  <div class="topbar-right">
+    <button class="bell" id="bell" title="Notifications">🔔{% if unread %}<i>{{ unread }}</i>{% endif %}</button>
+    <span class="who">{{ user.name }} <small>{{ user.tier if user.role=='learner' else user.role }}</small></span>
+    <button class="ghost" onclick="logout()">Quitter</button>
+  </div>
+  {% endif %}
+</header>
+<div id="notif-drawer" class="drawer" hidden></div>
+<main class="wrap">
+{% block body %}{% endblock %}
+</main>
+<footer class="foot">Parlure — MVP · fr-CA d'abord · données hébergées au Canada (Loi 25)</footer>
+<script src="/static/app.js"></script>
+{% block script %}{% endblock %}
+</body>
+</html>
