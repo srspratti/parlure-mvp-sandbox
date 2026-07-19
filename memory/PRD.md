@@ -50,6 +50,16 @@
 - **Streak calculator**: `bump_streak()` called from lesson-complete, flashcard-review, practice-complete, AI-conversation, SCORM-completion endpoints. `reset_stale_streaks()` background asyncio task started on FastAPI `startup`, running every hour, resets `streak` to 0 for users whose `last_active_date` is ≥ 2 days ago.
 - **Test coverage**: 77/77 pytest tests passing (42 regression + 35 new).
 
+## Iteration 3 (2026-02, same day, P1 + P2 batch)
+- **PDF certificate**: `certificate.py` builds editorial-style PDF via ReportLab; GET /api/certificate/{course_id} downloads it (requires enrollment + progress=100).
+- **Rich-text lesson editor**: TipTap (`@tiptap/react` + StarterKit + Link). New `RichEditor` component with H1/H2/Bold/Italic/Bullet/Ordered/Blockquote/Link/Undo/Redo. Persists HTML into `content_md`. LessonPlayer auto-detects HTML vs markdown and renders accordingly. React 19 compatible (react-quill was crashing).
+- **AI live prompts in video rooms**: POST /api/practice/rooms/{room_id}/prompt-next → Claude Sonnet 4.5 generates a fresh French conversation question + 3 followups tuned to the room's dialect, level, and topic; each call increments a counter so prompts vary. Broadcasts to peer via WebSocket `ai-prompt` message.
+- **Stripe payments for paid private classes** (Flow A claimable sandbox): Teachers set `hourly_rate` on their profile. POST /api/payments/private-class/checkout creates a Stripe Checkout Session with computed amount = hourly_rate × duration/60 (server-side). GET /api/payments/status/{session_id} polls + inline-fulfills. Webhook /api/payments/webhook with signature verification. On paid: PrivateClass is auto-inserted with status=requested. Frontend redirects to Stripe hosted UI; /payment/success polls & confirms; /payment/cancel offers retry.
+- **TURN server config**: `getIceServers()` reads `REACT_APP_TURN_URLS/USERNAME/CREDENTIAL` env; falls back to STUN. PracticeRoom now uses this instead of hardcoded STUN.
+- **SCORM upload validation**: 50 MB max size + mime-type whitelist (application/zip, application/x-zip-compressed, application/octet-stream).
+- **SCORM 2004 API**: ScormPlayer exposes `window.API_1484_11` (Initialize/Terminate/Get/Set/Commit) alongside `window.API` (1.2). Tracking model accepts completion_status/success_status/score_scaled. Version auto-detected from imsmanifest.xml.
+- **Test coverage**: 107/107 pytest tests passing (77 previous + 30 new).
+
 ## Prioritized Backlog
 ### P1 (near-term)
 - Course completion certificate (PDF export).
