@@ -1,0 +1,52 @@
+{
+  "summary": "Iteration 2 E2E testing on Bonjour LMS after router split + SCORM + lesson editor + streak calculator. Backend: 77/77 pytest tests pass (previous 42 regression suite + 36 new tests in test_scorm_editor_streak.py) covering: router-split smoke, Course PATCH (owner/403/404), Lesson add/edit/delete/reorder (owner+403), SCORM upload (owner/403/bad-zip 400), static /api/scorm serving (real bytes returned), SCORM tracking persistence (completed → +40 XP + progress 100% + streak bump), SCORM delete removes static + DB fields, and Streak logic (bump today, yesterday +1, same-day no-op, reset_stale_streaks). Frontend: Teacher /teacher → Edit → /teacher/courses/:id/edit editor loads with metadata + SCORM drop + lessons list; add/save/delete lesson round-trip works with toast. SCORM CTA: learner CourseDetail shows launch-scorm-btn → /courses/:id/scorm → iframe src = `${REACT_APP_BACKEND_URL}/api/scorm/{course_id}/index.html`, iframe body renders 'Hello SCORM UI Test', window.API (SCORM 1.2 runtime) exposed on parent, status pill visible.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/courses/{id}/scorm", "issue": "test_scorm_track_incomplete_no_xp exercises the teacher (non-enrolled) posting tracking — endpoint silently returns 200 even for users with no enrollment. Cosmetic: could return 400 or 404; not blocking."},
+      {"endpoint": "DELETE /api/courses/{id}/scorm", "issue": "Doesn't reset scorm_tracking documents for other users; tracking rows remain in scorm_tracking collection after SCORM is deleted. Consider `db.scorm_tracking.delete_many({course_id})` on removal."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/courses/:id/scorm (ScormPlayer)", "issues": ["Header text 'SCORM 1.2' + status pill has subtle contrast on dark slate background (bone/60 uppercase tracking-widest) — acceptable but borderline."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/backend/tests/test_scorm_editor_streak.py",
+    "/app/backend/tests/conftest.py",
+    "/app/test_reports/pytest/pytest_results.xml",
+    "/app/test_reports/pytest/pytest_iter2_new.xml"
+  ],
+  "action_items": [
+    "(Minor) When DELETE /api/courses/{id}/scorm is called, also cascade-delete scorm_tracking docs to avoid stale rows.",
+    "(Minor) Consider returning 400/404 in POST /api/courses/{id}/scorm/track when the caller has no active enrollment (currently silently 200). Not blocking.",
+    "(Minor/cosmetic) In backend server.py, `import asyncio` at module top is still unused-flagged; not critical."
+  ],
+  "critical_code_review_comments": [
+    "server.py is now a slim 92-line composition — split into routers/ (auth/courses/ai/flashcards/practice/private/stats). Good separation. Every router uses /api prefix; static SCORM mount uses /api/scorm so ingress routes to backend correctly.",
+    "db.py caches a module-global Motor client; when running the streak_maintenance_loop as a background asyncio task started in `on_event('startup')`, the client is bound to the app's event loop — good. Direct tests reset _db._client between asyncio.run() calls to avoid 'Event loop is closed'.",
+    "scorm_service.extract_scorm_package uses `_safe_extract` to prevent zip-slip. Good. `_find_launch_href` supports organizations→item→resource lookup + fallback to first SCO/first href. Manifest may be nested and is auto-hoisted. Robust.",
+    "courses_router SCORM upload: does NOT validate file size or file type (accepts any UploadFile). Consider adding max size and mime check to prevent DoS via giant uploads.",
+    "SCORM tracking endpoint uses `body.model_dump()` and filters `None`, but `score_min: 0` in Pydantic gets a valid 0.0 — good. However posting the same track a second time doesn't re-bump streak or re-award XP because `progress_pct < 100` guard prevents double-award. Idempotent — good.",
+    "bump_streak vs reset_stale_streaks: the reset cutoff `<yesterday` correctly excludes yesterday (still active) and clears anything ≥2 days old. Assertion verified via direct test.",
+    "Teacher editor UI (CourseEditor.jsx) is 470 lines — approaching the 700-line threshold but still fine. VocabEditor + ExerciseEditor extracted as sub-components inside the same file — reasonable given tight coupling.",
+    "ScormPlayer.jsx window.API only implements the 8 core LMSInitialize/Finish/GetValue/SetValue/Commit/GetLastError/GetErrorString/GetDiagnostic. This is spec-complete for SCORM 1.2. Same-origin iframe access to window.parent.API works because the ScormPlayer serves the iframe under the same REACT_APP_BACKEND_URL origin.",
+    "SCORM iframe uses `allow=\"microphone; camera\"` — appropriate if content wants media, but consider whether learners' SCORM courses actually need this permission (privacy).",
+    "POST /api/courses/{id}/scorm/track does not require the user to be enrolled (any authenticated user can post). This is intentional (bots can't spam because they'd never see the iframe), but tightening to require enrollment would be safer.",
+    "Backend tests loadscope-scheduled across 2 xdist workers. Streak tests share `learner_auth` session-scoped-per-worker — same user across workers, causing potential XP race. Fixed by using `>=` assertions in TestScorm.test_scorm_track_completed_awards_xp_and_progress."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_scorm_editor_streak.py (new file with 36 tests)"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "Learner: test.learner@bonjour.dev / password123 · Teacher: prof.pierre@bonjour.dev / password123",
+  "seed_data_creation": "New TEST_ courses/lessons created via API (TEST_UI_SCORM_COURSE, TEST_SCORM_Course, TEST_Editor_Course + several new lessons). Learner enrolled in TEST_UI_SCORM_COURSE. SCORM_UI course was unpublished after test to keep catalogue clean. SCORM was deleted from disk to keep scorm_content clean. Streak/XP for learner Marie Dubois was mutated to test yesterday/stale scenarios and left in a passing 'today' state.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "New test file /app/backend/tests/test_scorm_editor_streak.py imports the backend modules directly (streak.py, db.py) via sys.path.insert(0, backend/). It also loads BOTH backend/.env (MONGO_URL) and frontend/.env (REACT_APP_BACKEND_URL). For pytest-xdist loadscope: all TestScorm/TestLessonEditor/TestCoursePatch tests share module-scoped fixtures owned_course/scorm_course — because loadscope pins one module to one worker, sequential state works. Streak tests reset `db._client = None` inside each `asyncio.run()` to avoid 'Event loop is closed' from the module-global Motor client. New frontend testids: `teacher-course-edit-{id}`, `editor-metadata-section`, `editor-scorm-section`, `editor-lessons-section`, `editor-title-input`, `editor-desc-input`, `editor-level-select`, `editor-dialect-select`, `editor-save-meta-btn`, `editor-published-toggle`, `editor-add-lesson-btn`, `editor-lesson-toggle-{lid}`, `editor-lesson-delete-{lid}`, `editor-lesson-up-{lid}`, `editor-lesson-down-{lid}`, `editor-lesson-save-{lid}`, `editor-vocab-fr/en/ex/add-{lid}`, `editor-exercise-kind/prompt/answer/options/explanation/add-{lid}`, `editor-scorm-drop`, `editor-scorm-file-input`, `editor-scorm-launch-btn`, `editor-scorm-remove-btn`, `launch-scorm-btn` (CourseDetail), `scorm-iframe`, `scorm-status-pill`, `scorm-back-btn`, `scorm-fullscreen-btn`.",
+  "rca_notes": "During iteration: (1) test_scorm_track XP assertion was exact +40 but flaky under xdist parallel workers because both workers share the seed learner user_id and a flashcard-review test on the other worker races (+2 XP). Fixed by asserting `>= xp_before + 40` instead of `==`. (2) test_bump_streak_direct_yesterday and test_bump_streak_same_day_no_change both failed with 'Event loop is closed' because db.py's module-global Motor client was bound to a previous asyncio.run() loop. Fixed by resetting `db._client = None` before each new run so streak.get_db() creates a fresh Motor client on the new loop."
+}

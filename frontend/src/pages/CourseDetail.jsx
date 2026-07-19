@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
-import { ArrowRight, PlayCircle, Sparkles, CheckCircle2, Users, Clock, GraduationCap } from 'lucide-react';
+import { ArrowRight, PlayCircle, Sparkles, CheckCircle2, Users, Clock, GraduationCap, FileArchive } from 'lucide-react';
 
 export default function CourseDetail() {
   const { id } = useParams();
@@ -74,7 +74,32 @@ export default function CourseDetail() {
           {/* CTA card */}
           <aside className="md:col-span-4">
             <div className="rounded-2xl border border-[#E2D9D0] bg-white p-6 sticky top-24" data-testid="course-cta-card">
-              {enrollment ? (
+              {course.is_scorm && course.scorm_url ? (
+                <>
+                  <div className="text-xs uppercase tracking-widest font-semibold text-bordeaux flex items-center gap-1.5">
+                    <FileArchive className="h-3.5 w-3.5" /> Contenu SCORM 1.2
+                  </div>
+                  <h3 className="font-display text-2xl mt-2">Package interactif</h3>
+                  <p className="text-sm text-ink-2 mt-2">Ce cours utilise un package SCORM avec suivi de progression intégré.</p>
+                  {!enrollment ? (
+                    <Button onClick={enroll} disabled={enrolling} className="mt-6 w-full rounded-full h-12 bg-bordeaux hover:bg-bordeaux-dark text-white" data-testid="enroll-btn">
+                      {enrolling ? "Inscription…" : "S'inscrire au cours"} <ArrowRight className="h-4 w-4 ml-2" />
+                    </Button>
+                  ) : (
+                    <>
+                      <Progress value={enrollment.progress_pct} className="mt-4 h-2" />
+                      <div className="mt-1 text-xs text-ink-2">{Math.round(enrollment.progress_pct)}% terminé</div>
+                      <Button
+                        onClick={() => nav(`/courses/${id}/scorm`)}
+                        className="mt-6 w-full rounded-full h-12 bg-bordeaux hover:bg-bordeaux-dark text-white"
+                        data-testid="launch-scorm-btn"
+                      >
+                        <PlayCircle className="h-4 w-4 mr-2" /> Lancer le SCORM
+                      </Button>
+                    </>
+                  )}
+                </>
+              ) : enrollment ? (
                 <>
                   <div className="text-xs uppercase tracking-widest font-semibold text-bordeaux">Votre progression</div>
                   <div className="mt-2 flex items-baseline gap-2">
@@ -108,7 +133,12 @@ export default function CourseDetail() {
         {/* Lesson list */}
         <section className="mt-14">
           <h2 className="font-display text-3xl tracking-tight">Programme</h2>
-          {lessons.length === 0 ? (
+          {course.is_scorm ? (
+            <div className="mt-6 rounded-2xl border border-dashed border-[#E2D9D0] p-10 text-center bg-white">
+              <FileArchive className="h-10 w-10 mx-auto text-bordeaux" />
+              <p className="mt-3 text-ink-2">Ce cours est délivré comme un package SCORM 1.2. Utilisez le bouton « Lancer le SCORM » pour l'ouvrir.</p>
+            </div>
+          ) : lessons.length === 0 ? (
             <div className="mt-6 rounded-2xl border border-dashed border-[#E2D9D0] p-10 text-center bg-white">
               <p className="text-ink-2">L'enseignant n'a pas encore ajouté de leçons. Revenez bientôt.</p>
             </div>

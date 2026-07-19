@@ -18,6 +18,8 @@ import PrivateClasses from '@/pages/PrivateClasses';
 import AIPartner from '@/pages/AIPartner';
 import TeacherDashboard from '@/pages/TeacherDashboard';
 import CourseBuilder from '@/pages/CourseBuilder';
+import CourseEditor from '@/pages/CourseEditor';
+import ScormPlayer from '@/pages/ScormPlayer';
 import Profile from '@/pages/Profile';
 import Protected from '@/components/app/Protected';
 
@@ -34,6 +36,7 @@ export default function App() {
             <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
             <Route path="/courses" element={<Protected><Courses /></Protected>} />
             <Route path="/courses/:id" element={<Protected><CourseDetail /></Protected>} />
+            <Route path="/courses/:id/scorm" element={<Protected><ScormPlayer /></Protected>} />
             <Route path="/courses/:id/lessons/:lessonId" element={<Protected><LessonPlayer /></Protected>} />
             <Route path="/flashcards" element={<Protected><Flashcards /></Protected>} />
             <Route path="/practice" element={<Protected><Practice /></Protected>} />
@@ -44,6 +47,7 @@ export default function App() {
 
             <Route path="/teacher" element={<Protected roles={['teacher']}><TeacherDashboard /></Protected>} />
             <Route path="/teacher/course-builder" element={<Protected roles={['teacher']}><CourseBuilder /></Protected>} />
+            <Route path="/teacher/courses/:id/edit" element={<Protected roles={['teacher']}><CourseEditor /></Protected>} />
           </Routes>
           <Toaster position="top-right" richColors />
         </AuthProvider>

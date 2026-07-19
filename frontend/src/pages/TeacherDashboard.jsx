@@ -6,7 +6,7 @@ import { useAuth } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { motion } from 'framer-motion';
-import { PenLine, Sparkles, Users, BookOpen, ArrowRight } from 'lucide-react';
+import { PenLine, Sparkles, Users, BookOpen, ArrowRight, Pencil, FileArchive } from 'lucide-react';
 
 export default function TeacherDashboard() {
   const { user } = useAuth();
@@ -83,19 +83,32 @@ export default function TeacherDashboard() {
           ) : (
             <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" data-testid="teacher-courses-grid">
               {courses.map(c => (
-                <Link key={c.id} to={`/courses/${c.id}`} className="hover-lift rounded-2xl border border-[#E2D9D0] bg-white p-6" data-testid={`teacher-course-${c.id}`}>
-                  <div className="flex items-center gap-2">
+                <div key={c.id} className="hover-lift rounded-2xl border border-[#E2D9D0] bg-white p-6 flex flex-col" data-testid={`teacher-course-${c.id}`}>
+                  <div className="flex items-center gap-2 flex-wrap">
                     <Badge className="bg-white text-ink border border-[#E2D9D0] hover:bg-white">{c.level}</Badge>
                     {c.is_ai_generated && <Badge className="bg-bordeaux text-white border-0"><Sparkles className="h-3 w-3 mr-1" /> IA</Badge>}
+                    {c.is_scorm && <Badge className="bg-slate text-bone border-0"><FileArchive className="h-3 w-3 mr-1" /> SCORM</Badge>}
                     {!c.published && <Badge className="bg-amber-100 text-amber-800 border-amber-200 border">Brouillon</Badge>}
                   </div>
                   <h3 className="font-display text-xl mt-3 leading-tight">{c.title}</h3>
-                  <p className="text-sm text-ink-2 mt-2 line-clamp-2">{c.description}</p>
+                  <p className="text-sm text-ink-2 mt-2 line-clamp-2 flex-1">{c.description}</p>
                   <div className="mt-4 flex items-center gap-4 text-xs text-ink-2">
                     <div>{(c.lessons || []).length} leçons</div>
                     <div>{c.enrolled_count} inscrits</div>
                   </div>
-                </Link>
+                  <div className="mt-4 pt-4 border-t border-[#E2D9D0] flex items-center gap-2">
+                    <Link to={`/courses/${c.id}`} className="text-sm text-ink-2 hover:text-bordeaux" data-testid={`teacher-course-view-${c.id}`}>
+                      Voir
+                    </Link>
+                    <Link
+                      to={`/teacher/courses/${c.id}/edit`}
+                      className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-bordeaux hover:text-bordeaux-dark"
+                      data-testid={`teacher-course-edit-${c.id}`}
+                    >
+                      <Pencil className="h-3.5 w-3.5" /> Éditer
+                    </Link>
+                  </div>
+                </div>
               ))}
             </div>
           )}

@@ -57,7 +57,7 @@ export default function CourseBuilder() {
           lessons_count: parseInt(form.lessons_count, 10),
         });
         toast.success('Cours généré avec succès !');
-        nav(`/courses/${r.data.id}`);
+        nav(`/teacher/courses/${r.data.id}/edit`);
       } else {
         const r = await api.post('/courses', {
           title: form.title,
@@ -68,7 +68,7 @@ export default function CourseBuilder() {
           topics: form.topics,
         });
         toast.success('Cours créé (brouillon)');
-        nav(`/courses/${r.data.id}`);
+        nav(`/teacher/courses/${r.data.id}/edit`);
       }
     } catch (e) {
       toast.error(e?.response?.data?.detail || 'Erreur lors de la création');

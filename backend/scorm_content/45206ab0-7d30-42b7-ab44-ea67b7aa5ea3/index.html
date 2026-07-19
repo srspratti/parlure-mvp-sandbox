@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Test SCO</title></head>
+<body style="font-family:sans-serif;padding:2rem;">
+<h1>Bonjour depuis SCORM</h1>
+<p>Ce contenu SCORM 1.2 est chargé depuis le serveur.</p>
+<button onclick="finish()">Terminer</button>
+<script>
+function findAPI(win){ let n=0; while(!win.API && win.parent && win!==win.parent && n<10){ win=win.parent; n++; } return win.API; }
+window.addEventListener('load', function(){
+  var API=findAPI(window);
+  if(API){ API.LMSInitialize(""); API.LMSSetValue("cmi.core.lesson_status","incomplete"); API.LMSCommit(""); }
+});
+function finish(){
+  var API=findAPI(window);
+  if(API){
+    API.LMSSetValue("cmi.core.lesson_status","completed");
+    API.LMSSetValue("cmi.core.score.raw","85");
+    API.LMSCommit(""); API.LMSFinish("");
+    document.body.innerHTML += '<p><em>Terminé !</em></p>';
+  }
+}
+</script>
+</body></html>

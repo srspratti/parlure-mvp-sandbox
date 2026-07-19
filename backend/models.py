@@ -31,6 +31,7 @@ class UserPublic(BaseModel):
     level: Level = "A1"
     bio: Optional[str] = None
     avatar_url: Optional[str] = None
+    last_active_date: Optional[str] = None  # YYYY-MM-DD, used for streak
     created_at: str = Field(default_factory=now_iso)
 
 
@@ -124,6 +125,54 @@ class AICourseRequest(BaseModel):
     level: Level = "A1"
     topics: List[str]
     lessons_count: int = 5
+
+
+class CourseUpdate(BaseModel):
+    """Teacher can edit any subset of these on their course."""
+    title: Optional[str] = None
+    description: Optional[str] = None
+    dialect: Optional[Dialect] = None
+    level: Optional[Level] = None
+    topics: Optional[List[str]] = None
+    tags: Optional[List[str]] = None
+    cover_url: Optional[str] = None
+    schedule: Optional[str] = None
+    published: Optional[bool] = None
+
+
+class LessonCreate(BaseModel):
+    title: str
+    summary: str = ""
+    content_md: str = ""
+    vocabulary: List[dict] = Field(default_factory=list)
+    exercises: List[Exercise] = Field(default_factory=list)
+    duration_min: int = 15
+
+
+class LessonUpdate(BaseModel):
+    title: Optional[str] = None
+    summary: Optional[str] = None
+    content_md: Optional[str] = None
+    vocabulary: Optional[List[dict]] = None
+    exercises: Optional[List[Exercise]] = None
+    duration_min: Optional[int] = None
+
+
+class LessonReorder(BaseModel):
+    lesson_ids: List[str]  # new order of lesson ids
+
+
+# ============ SCORM ============
+class ScormTracking(BaseModel):
+    """SCORM 1.2 CMI subset persisted on Commit/Finish."""
+    lesson_status: Optional[str] = None  # passed | completed | failed | incomplete | browsed | not attempted
+    score_raw: Optional[float] = None
+    score_max: Optional[float] = None
+    score_min: Optional[float] = None
+    session_time: Optional[str] = None  # HH:MM:SS.ss
+    total_time: Optional[str] = None
+    location: Optional[str] = None
+    suspend_data: Optional[str] = None
 
 
 # ============ ENROLLMENT ============
