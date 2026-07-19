@@ -93,7 +93,7 @@ export default function LessonPlayer() {
         {lesson.content_md && (
           <article className="mt-10 rounded-2xl border border-[#E2D9D0] bg-white p-8 prose prose-slate max-w-none rich-editor" data-testid="lesson-content">
             {isHtml(lesson.content_md) ? (
-              <div className="ql-editor !p-0" dangerouslySetInnerHTML={{ __html: lesson.content_md }} />
+              <div className="rich-editor-render !p-0" dangerouslySetInnerHTML={{ __html: lesson.content_md }} />
             ) : (
               <MarkdownLite text={lesson.content_md} />
             )}

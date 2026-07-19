@@ -114,6 +114,16 @@ export default function CourseDetail() {
                       >
                         <PlayCircle className="h-4 w-4 mr-2" /> Lancer le SCORM
                       </Button>
+                      {enrollment.progress_pct >= 100 && (
+                        <a
+                          href={`${API_BASE}/certificate/${id}`}
+                          onClick={(e) => downloadCert(e, id)}
+                          className="mt-3 inline-flex items-center justify-center gap-1.5 w-full rounded-full h-11 border border-bordeaux/30 text-bordeaux hover:bg-bordeaux/5 text-sm font-semibold"
+                          data-testid="download-certificate-btn"
+                        >
+                          <Award className="h-4 w-4" /> Télécharger le certificat
+                        </a>
+                      )}
                     </>
                   )}
                 </>

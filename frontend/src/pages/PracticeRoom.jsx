@@ -7,9 +7,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { Mic, MicOff, Video, VideoOff, PhoneOff, MessageSquare, Send } from 'lucide-react';
 
-const ICE_SERVERS = {
-  iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }],
-};
+const ICE_SERVERS = { iceServers: getIceServers() };
 
 export default function PracticeRoom() {
   const { roomId } = useParams();

@@ -1,0 +1,41 @@
+{
+  "summary": "Iteration 4 — focused RE-TEST of iter-3 critical/high fixes. ALL 3 target fixes VERIFIED. (1) RichEditor migrated to TipTap works end-to-end: toolbar with all 10 buttons (H1/H2/Bold/Italic/UL/OL/Quote/Link/Undo/Redo) rendered, .rich-editor-content div is contenteditable=true, typing + save persists HTML into content_md (verified via GET /api/courses/{id} → content contains <h1> tag), zero runtime errors, no 'Uncaught runtime errors' overlay. (2) PracticeRoom.jsx now uses `const ICE_SERVERS = { iceServers: getIceServers() }` and `new RTCPeerConnection(ICE_SERVERS)` — verified by view_file lines 10 and 87. (3) CourseDetail SCORM branch now shows download-certificate-btn alongside launch-scorm-btn when enrollment.progress_pct>=100 — verified in browser as learner Marie on course 45206ab0. LessonPlayer .rich-editor-render div renders HTML via isHtml() branch — verified. Backend regression: 106/107 pytest tests pass on first run; 1 failure was a transient network timeout (TestAILivePrompt::test_prompt_next_requires_auth) that passed on immediate retry. Overall backend suite = 107/107 = 100%.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "backend/tests/test_payments_certificate_ai_prompts.py::TestAILivePrompt::test_prompt_next_requires_auth", "issue": "Flaky ~1/2 runs — 15s connect timeout to preview URL during full parallel run (pytest-xdist -n 2). Passes on isolated retry. Consider increasing timeout to 30s or adding a small retry decorator."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_payments_certificate_ai_prompts.py",
+    "/app/backend/tests/test_scorm_2004.py",
+    "/app/backend/tests/test_scorm_editor_streak.py",
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/pytest/pytest_iter4.xml"
+  ],
+  "action_items": [
+    "Optional (MINOR): bump the requests timeout in test_payments_certificate_ai_prompts.py from 15s → 30s to remove the occasional flake during parallel runs.",
+    "Note: Existing lesson content_md that was originally saved as raw markdown (e.g. lines starting with `# `, `**bold**`) will now be rendered by LessonPlayer through the .rich-editor-render div (isHtml() detects the leading `<` OR wraps in HTML). Old markdown-only content won't render as pretty markdown anymore because isHtml('# text') → false → MarkdownLite; but once TipTap re-saves it as HTML, isHtml → true → dangerouslySetInnerHTML. This is expected & correct behavior; no action required."
+  ],
+  "critical_code_review_comments": [
+    "RichEditor.jsx (TipTap): clean minimal implementation with useEditor + StarterKit + Link. Correctly syncs external `value` prop via useEffect and calls onChange with editor.getHTML() on update. All 10 toolbar buttons have data-testid `${testId}-{h1|h2|bold|italic|ul|ol|quote|link|undo|redo}` — perfect for future automated tests.",
+    "rich-editor.css: separate .rich-editor-content (editor) and .rich-editor-render (read-only) classes reuse the same typography tokens — good DRY. Placeholder implemented via p.is-editor-empty:first-child::before with attr(data-placeholder) — standard TipTap pattern.",
+    "PracticeRoom.jsx line 10: `const ICE_SERVERS = { iceServers: getIceServers() }` — evaluated at module import time. If env vars change at runtime this won't pick them up, but that's a non-issue for React apps (env is baked in at build).",
+    "CourseDetail.jsx: identical cert-button JSX now duplicated across SCORM (line 117-126) and non-SCORM (line 146-155) branches. Slight code duplication — could be extracted to a `<CertButton courseId={id} />` component for DRY, but this is cosmetic and blocking-nothing. NOTE: the SCORM cert link at line 119 uses `${API_BASE}/certificate/${id}` (no `_t=` token query param) while the non-SCORM one at line 148 uses `${API_BASE}/certificate/${id}?_t=<token>`. Both paths call downloadCert() with e.preventDefault + fetch(Authorization:Bearer …), so the href is unused and this inconsistency is harmless. Consider unifying.",
+    "package.json: react-quill and react-quill-new are no longer present — clean migration.",
+    "LessonPlayer.jsx: isHtml(s) detects a leading `<` after trim OR presence of common tags — good enough for our TipTap output. dangerouslySetInnerHTML is safe here because content is authored by teachers we authenticate & is stored per-course; still, consider DOMPurify sanitization if ever exposing user-generated content across accounts."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (107/107 after flake retry)", "frontend": "100% (3/3 re-tested flows PASS)"},
+  "test_credentials": "Learner: test.learner@bonjour.dev / password123 · Teacher: prof.pierre@bonjour.dev / password123",
+  "seed_data_creation": "No new seed data created. Lesson 620c4bd1-a328-477b-b7f1-550e104ecbf8 on course 318342a0-a9ba-4edd-ad4d-89ce1f9e7ce7 was edited via UI (TipTap save) — content_md is now stored as HTML string wrapping the original markdown text inside an <h1> tag with the appended text 'Bonjour TipTap Test\\nBold text here'. This is cosmetic and is easily corrected by re-editing in the UI if desired.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "All iter-3 critical/high bugs are RESOLVED. TipTap is the current rich editor (@tiptap/react + @tiptap/starter-kit + @tiptap/extension-link). data-testids follow the pattern editor-lesson-content-{lessonId}-{action} for toolbar buttons and editor-lesson-content-{lessonId}-toolbar for the toolbar container. LessonPlayer detects HTML via isHtml() heuristic — legacy markdown content still works through MarkdownLite fallback. PracticeRoom now correctly derives ICE_SERVERS from getIceServers(). CourseDetail renders download-certificate-btn in BOTH the SCORM branch and the regular branch when progress_pct>=100. Backend suite is stable at 107/107 with one flaky network-timeout test worth attention.",
+  "rca_of_the_issue": "N/A — this iteration verified that root causes from iter-3 were fully addressed. The prior react-quill@2.0.0 findDOMNode crash under React 19 is gone because react-quill and react-quill-new were removed from package.json and RichEditor.jsx now uses TipTap which does not use findDOMNode. The prior 'getIceServers is dead code' issue is gone: ICE_SERVERS is now a module-level constant whose iceServers field is filled from getIceServers()."
+}
