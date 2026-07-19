@@ -14,8 +14,32 @@ api.interceptors.request.use((config) => {
 });
 
 export function wsSignalUrl(roomId, peerId, name) {
-  // Convert http(s) → ws(s)
   const base = BACKEND_URL.replace(/^http/, 'ws');
   const params = new URLSearchParams({ peer_id: peerId, name: name || '' });
   return `${base}/api/ws/signal/${roomId}?${params.toString()}`;
+}
+
+/**
+ * WebRTC ICE servers built from env:
+ *  - REACT_APP_TURN_URLS  (comma-separated, e.g. "turn:turn.example.com:3478,turns:turn.example.com:5349")
+ *  - REACT_APP_TURN_USERNAME
+ *  - REACT_APP_TURN_CREDENTIAL
+ * Falls back to public STUN.
+ */
+export function getIceServers() {
+  const servers = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+  ];
+  const turnUrls = process.env.REACT_APP_TURN_URLS;
+  const username = process.env.REACT_APP_TURN_USERNAME;
+  const credential = process.env.REACT_APP_TURN_CREDENTIAL;
+  if (turnUrls && username && credential) {
+    servers.push({
+      urls: turnUrls.split(',').map(u => u.trim()).filter(Boolean),
+      username,
+      credential,
+    });
+  }
+  return servers;
 }

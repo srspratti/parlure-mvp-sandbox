@@ -36,13 +36,25 @@ export default function PrivateClasses() {
       toast.error('Champs manquants');
       return;
     }
+    const teacher = teachers.find(t => t.id === form.teacher_id);
+    const hourlyRate = teacher?.hourly_rate || 0;
     try {
-      await api.post('/private-classes', form);
-      toast.success('Demande envoyée !');
-      setOpen(false);
-      setForm({ teacher_id: '', topic: '', requested_date: '', duration_min: 60, notes: '' });
-      load();
-    } catch { toast.error('Erreur'); }
+      if (hourlyRate > 0) {
+        // Stripe checkout flow
+        const r = await api.post('/payments/private-class/checkout', {
+          ...form,
+          origin_url: window.location.origin,
+        });
+        window.location.href = r.data.checkout_url;
+      } else {
+        // Free class flow (original behaviour)
+        await api.post('/private-classes', form);
+        toast.success('Demande envoyée !');
+        setOpen(false);
+        setForm({ teacher_id: '', topic: '', requested_date: '', duration_min: 60, notes: '' });
+        load();
+      }
+    } catch (e) { toast.error(e?.response?.data?.detail || 'Erreur'); }
   };
 
   const accept = async (id) => {
@@ -89,9 +101,26 @@ export default function PrivateClasses() {
                       <SelectTrigger data-testid="pc-teacher-select"><SelectValue placeholder="Choisir un enseignant…" /></SelectTrigger>
                       <SelectContent>
                         {teachers.length === 0 && <div className="px-3 py-2 text-sm text-ink-2">Aucun enseignant inscrit encore</div>}
-                        {teachers.map(t => <SelectItem key={t.id} value={t.id}>{t.name} · {t.level}</SelectItem>)}
+                        {teachers.map(t => (
+                          <SelectItem key={t.id} value={t.id}>
+                            {t.name} · {t.level}{t.hourly_rate ? ` · $${t.hourly_rate}/h` : ' · Gratuit'}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
+                    {(() => {
+                      const t = teachers.find(x => x.id === form.teacher_id);
+                      const rate = t?.hourly_rate || 0;
+                      if (!t) return null;
+                      const total = (rate * form.duration_min / 60).toFixed(2);
+                      return (
+                        <div className="mt-2 text-xs text-ink-2" data-testid="pc-price-preview">
+                          {rate > 0
+                            ? <>Total : <span className="font-semibold text-bordeaux">${total}</span> · paiement via Stripe avant l'envoi de la demande.</>
+                            : <>Cours gratuit — envoi direct de la demande.</>}
+                        </div>
+                      );
+                    })()}
                   </div>
                   <div>
                     <Label>Sujet</Label>

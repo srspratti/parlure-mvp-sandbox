@@ -190,15 +190,18 @@ async def upload_scorm(course_id: str, file: UploadFile = File(...), user_id: st
     await _ensure_teacher_owns(course_id, user_id)
     content = await file.read()
     try:
+        from scorm_service import validate_upload, detect_scorm_version, SCORM_CONTENT_DIR
+        validate_upload(file.content_type, len(content))
         entry_href = extract_scorm_package(course_id, content)
+        scorm_version = detect_scorm_version(SCORM_CONTENT_DIR / course_id)
     except ScormError as e:
         raise HTTPException(status_code=400, detail=str(e))
     scorm_url = f"/api/scorm/{course_id}/{entry_href}"
     await get_db().courses.update_one(
         {"id": course_id},
-        {"$set": {"is_scorm": True, "scorm_url": scorm_url}},
+        {"$set": {"is_scorm": True, "scorm_url": scorm_url, "scorm_version": scorm_version}},
     )
-    return {"scorm_url": scorm_url, "entry_href": entry_href}
+    return {"scorm_url": scorm_url, "entry_href": entry_href, "scorm_version": scorm_version}
 
 
 @router.delete("/courses/{course_id}/scorm")
@@ -240,7 +243,14 @@ async def track_scorm(course_id: str, body: ScormTracking, user_id: str = Depend
 
     # If the SCO reports passed/completed, mark enrollment as 100 %.
     status_value = (body.lesson_status or "").lower()
-    if status_value in ("passed", "completed"):
+    completion_2004 = (body.completion_status or "").lower()
+    success_2004 = (body.success_status or "").lower()
+    is_done = (
+        status_value in ("passed", "completed")
+        or completion_2004 == "completed"
+        or success_2004 == "passed"
+    )
+    if is_done:
         if enr.get("progress_pct", 0) < 100:
             await db.enrollments.update_one(
                 {"user_id": user_id, "course_id": course_id},

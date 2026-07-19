@@ -1,0 +1,63 @@
+{
+  "summary": "Iteration 3 backend + frontend E2E testing on Bonjour LMS (P1 + P2 features). Backend: 107/107 pytest tests pass (77 iter-2 regression + 30 new iter-3 tests). New coverage in /app/backend/tests/test_payments_certificate_ai_prompts.py (hourly_rate round-trip, Stripe checkout with real sk_test_ key returning cs_test_ URLs, checkout 400/404 error paths, unauthenticated /payments/status polling + 404, /payments/webhook signature rejection, certificate 400/404/auth guards + real PDF bytes verification, real Claude AI prompt-next JSON with prompt + 3 followups) and /app/backend/tests/test_scorm_2004.py (SCORM 2004 schemaversion / adlseq / adlnav detection, 1.2 default, application/zip + x-zip-compressed + octet-stream accepted, text/plain mime rejected 400, >50 MB oversized zip rejected 400, completion_status='completed' → progress=100 + XP, success_status='passed' → progress=100, incomplete does NOT mark 100). Regression note: iteration-3 tightened /scorm/track to REQUIRE enrollment (fixing iter-2 minor cosmetic issue) — old test was updated accordingly. Frontend: 6/7 flows PASS (profile hourly_rate round-trip, Stripe checkout redirect end-to-end to real checkout.stripe.com/cs_test URL showing $50.00 for TEST_UI_stripe conversation, payment cancel + success/'missing' render, certificate PDF button visible + real %PDF bytes downloaded from CourseDetail at 100%, LessonPlayer renders content_md via HTML/markdown detection, PracticeRoom fetches real Claude AI prompt automatically + on regen click). 1 CRITICAL frontend failure: react-quill@2.0.0 crashes under react@19.0.0 with 'react_dom_1.default.findDOMNode is not a function' — the lesson RichEditor is broken; CourseEditor throws uncaught runtime error when a lesson accordion is expanded. Also a code-smell in PracticeRoom.jsx: imports getIceServers() but still uses the hardcoded ICE_SERVERS constant (getIceServers is dead-code).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/payments/webhook", "issue": "Handler catches BOTH invalid-signature AND any construct_event error into the same 400. Consider distinguishing signature errors from parse errors for clearer client feedback. Not blocking."},
+      {"endpoint": "GET /api/payments/status/{session_id}", "issue": "When the Stripe session lookup errors (e.g. network), the endpoint silently continues with the DB record. Safe fallback but no observability. Consider logging."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "RichEditor (react-quill) inside CourseEditor lesson accordion", "issue": "CRITICAL: react-quill@2.0.0 is incompatible with react@19.0.0 — throws 'react_dom_1.default.findDOMNode is not a function' at ReactQuill.getEditingArea → instantiateEditor → componentDidMount. The Uncaught runtime errors overlay is displayed and no .ql-toolbar is rendered. Users cannot edit lesson content_md through the rich editor at all. FIX: migrate to `react-quill-new` (a React-19-compatible fork) or `react-quill@3.x` when available, or replace with a different rich-text editor (TipTap, Slate, Lexical). See https://github.com/zenoamaro/react-quill/issues/898.", "selector": ".ql-toolbar (never rendered)", "priority": "CRITICAL"},
+      {"component": "PracticeRoom.jsx", "issue": "Imports getIceServers from '@/lib/api' but never uses it — the hardcoded module-level ICE_SERVERS constant is still passed to new RTCPeerConnection(). Consequence: the TURN-server env-var story only exists in the helper — actual WebRTC connections still get STUN-only, so learners behind symmetric NAT will fail to connect even if REACT_APP_TURN_URLS is set. FIX: replace `new RTCPeerConnection(ICE_SERVERS)` with `new RTCPeerConnection({iceServers: getIceServers()})` and delete the module-level ICE_SERVERS constant.", "selector": "src/pages/PracticeRoom.jsx line 10-12 & 89", "priority": "HIGH"}
+    ],
+    "integration_issues": [
+      {"flow": "Teacher → /teacher/courses/:id/edit → expand lesson", "issue": "The Quill rich editor crashes React tree (findDOMNode). The overlay error 'Uncaught runtime errors' hides the entire editor. Existing lessons with saved content_md still render on LessonPlayer, but teachers cannot create/edit new lessons through the editor. Verified via screenshot: /tmp/scr_editor.png shows the error overlay.", "affected_selectors": [".ql-toolbar", "editor-lesson-toggle-*"]}
+    ],
+    "design_issues": [
+      {"screen": "CourseDetail (SCORM branch)", "issues": ["download-certificate-btn is NOT shown inside the SCORM branch (course.is_scorm && course.scorm_url ? ... : ...). A learner who reaches 100% via SCORM completion cannot download their certificate from the SCORM CourseDetail view. Consider surfacing the certificate button in the SCORM branch too when enrollment.progress_pct >= 100."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_payments_certificate_ai_prompts.py",
+    "/app/backend/tests/test_scorm_2004.py",
+    "/app/backend/tests/test_scorm_editor_streak.py",
+    "/app/backend/tests/backend_test.py",
+    "/app/backend/tests/conftest.py",
+    "/app/test_reports/pytest/pytest_iter3_new.xml",
+    "/app/test_reports/pytest/pytest_iter3_all.xml"
+  ],
+  "action_items": [
+    "CRITICAL: Replace react-quill@2.0.0 (broken under React 19). Recommended: `yarn add react-quill-new` and change `import ReactQuill from 'react-quill-new'` in /app/frontend/src/components/app/RichEditor.jsx. Also update the CSS import to `'react-quill-new/dist/quill.snow.css'`. This unblocks the entire iter-3 rich-editor feature.",
+    "HIGH: In /app/frontend/src/pages/PracticeRoom.jsx, actually use the imported getIceServers() when constructing RTCPeerConnection. Currently, the constant ICE_SERVERS is used and the getIceServers helper is dead-code, defeating the TURN-server env-var story.",
+    "MINOR: Show download-certificate-btn in the SCORM branch of CourseDetail when enrollment.progress_pct >= 100 (currently only rendered in the non-SCORM branch).",
+    "MINOR: Consider distinguishing signature-failure vs body-parse-failure in the Stripe webhook 400 to help debug integrations."
+  ],
+  "critical_code_review_comments": [
+    "server.py: registers payments_router, certificate_router, practice_ai_router. Static SCORM mount kept. Clean.",
+    "routers/payments_router.py: uses server-computed amount from teacher.hourly_rate × duration/60 × 100 (cents). Enforces min 100 cents. Good. Origin URL from body is trusted (used to build success_url/cancel_url) — acceptable for Flow A but consider allow-listing origins in production to prevent phishing redirects.",
+    "routers/payments_router.py: _fulfill_paid is idempotent thanks to a $ne:'paid' guard on the update — good. PrivateClass is created ONLY after payment.paid, and payment_session_id is stored on it — correct linkage.",
+    "certificate_router.py + certificate.py: 400 for progress<100, 400 for no enrollment, 404 for missing course, JWT-required. PDF is generated with ReportLab in-memory, returned as application/pdf, size ~2.6 KB. Nice separation.",
+    "practice_ai_router.py: uses room.prompt_counter to vary AI variant per call. 404/403 guards correct. Falls back to a canned French prompt when the model returns non-parseable JSON. Good defensive design.",
+    "scorm_service.py: MAX_SCORM_ZIP_BYTES=50 MB and ALLOWED_MIMES set correctly. detect_scorm_version scans manifest text for '2004' or 'adlseq' or 'adlnav'. Robust default of '1.2' when missing.",
+    "courses_router.py: SCORM upload now guards mime + size BEFORE unzipping via validate_upload — good order. Track endpoint now requires enrollment (correctly fixed from iter-2). SCORM 2004 fields propagate to the same completion logic — clean unification.",
+    "models.py UserPublic.hourly_rate is Optional[float] — correct. UserUpdate accepts hourly_rate too. ScormTracking now has both 1.2 and 2004 fields side-by-side; the endpoint uses .model_dump() + None-filter so partial payloads work.",
+    "PracticeRoom.jsx: BUG — imports getIceServers but instantiates RTCPeerConnection with the hardcoded ICE_SERVERS constant. Dead-code import.",
+    "RichEditor.jsx: uses react-quill@2.0.0 which is INCOMPATIBLE with React 19 (findDOMNode removed). Must migrate.",
+    "PaymentSuccess.jsx: 10 polls × 2 s = 20 s max — reasonable. Handles missing/paid/failed/timeout states. Good UX.",
+    "CourseDetail.jsx: cert download uses a fetch() with Authorization Bearer, then creates a blob URL and clicks a hidden <a> — correct pattern for authenticated PDF download from the SPA."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_payments_certificate_ai_prompts.py (new, 30 tests including 1 real Claude AI call)",
+    "/app/backend/tests/test_scorm_2004.py (new, 11 tests including a real >50MB zip rejection)",
+    "/app/backend/tests/test_scorm_editor_streak.py (updated: test_scorm_track_incomplete_no_xp → test_scorm_track_requires_enrollment_400 to match iter-3 tightening)"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "86% (6/7 flows — RichEditor broken)"},
+  "test_credentials": "Learner: test.learner@bonjour.dev / password123 · Teacher: prof.pierre@bonjour.dev / password123 (hourly_rate=50)",
+  "seed_data_creation": "New TEST_ courses created via API: TEST Cert Course (with 1 lesson, learner completed → 100%), TEST SCORM 2004 Course (with 2004 zip uploaded), TEST SCORM2004 success course, TEST SCORM2004 incomplete course, TEST SCORM 1.2 v-detect course. Learner enrolled in all of them. New payment_transactions rows created in the DB with status=initiated / payment_status=pending (they will remain since we did not complete the Stripe UI). Pierre's hourly_rate mutated during Profile UI test but restored to 50 at end.",
+  "retest_needed": true,
+  "main_agent_can_self_test": false,
+  "context_for_next_testing_agent": "New testids added in iter-3 frontend: payment-success-page, payment-success-view-classes, payment-cancel-page, payment-cancel-retry, download-certificate-btn (only in the non-SCORM branch of CourseDetail), regen-prompt-btn (PracticeRoom), pc-price-preview, profile-hourly-rate-input. The RichEditor testId prop is passed but the component crashes before it can render. Backend tests reuse the conftest.py fixtures learner_headers / teacher_headers / http. Pytest is fixed at -n 2 --dist loadscope (see /app/backend/pytest.ini). All 30 new tests + all 77 previous tests pass together in ~80s. Real Stripe test key (sk_test_51TulQi...) and real EMERGENT_LLM_KEY are configured in backend/.env — do NOT re-generate them, but consider that the AI prompt-next test spends credits (~1 request per full test run). Stripe webhook signature verification cannot be tested end-to-end without a real Stripe CLI signing session — the test only verifies the endpoint requires a valid signature (400 otherwise).",
+  "rca_of_the_react_quill_bug": "React 19.0.0 removed ReactDOM.findDOMNode which was still used internally by react-quill@2.0.0 (ReactQuill.getEditingArea). When the CourseEditor's <RichEditor> mounts inside an expanded lesson accordion, ReactQuill.componentDidMount → instantiateEditor → getEditingArea → findDOMNode throws TypeError, triggering React's error boundary/dev overlay. Fix path 1 (recommended): swap `react-quill` for `react-quill-new` — a maintained fork with React 19 compatibility. In package.json change '\"react-quill\": \"2.0.0\"' → '\"react-quill-new\": \"3.4.6\"' (or latest) and update RichEditor.jsx imports. Fix path 2: pin React to 18.3.x — but this affects the entire app and may break other 19-only APIs. Fix path 3: replace RichEditor with TipTap / Lexical. Recommended: Path 1."
+}

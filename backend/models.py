@@ -32,6 +32,7 @@ class UserPublic(BaseModel):
     bio: Optional[str] = None
     avatar_url: Optional[str] = None
     last_active_date: Optional[str] = None  # YYYY-MM-DD, used for streak
+    hourly_rate: Optional[float] = None  # USD/hour for teachers (private classes)
     created_at: str = Field(default_factory=now_iso)
 
 
@@ -57,6 +58,7 @@ class UserUpdate(BaseModel):
     bio: Optional[str] = None
     dialect_preference: Optional[Dialect] = None
     level: Optional[Level] = None
+    hourly_rate: Optional[float] = None
 
 
 class AuthResponse(BaseModel):
@@ -164,15 +166,20 @@ class LessonReorder(BaseModel):
 
 # ============ SCORM ============
 class ScormTracking(BaseModel):
-    """SCORM 1.2 CMI subset persisted on Commit/Finish."""
-    lesson_status: Optional[str] = None  # passed | completed | failed | incomplete | browsed | not attempted
+    """SCORM 1.2 + 2004 CMI subset persisted on Commit/Finish."""
+    # SCORM 1.2
+    lesson_status: Optional[str] = None
     score_raw: Optional[float] = None
     score_max: Optional[float] = None
     score_min: Optional[float] = None
-    session_time: Optional[str] = None  # HH:MM:SS.ss
+    session_time: Optional[str] = None
     total_time: Optional[str] = None
     location: Optional[str] = None
     suspend_data: Optional[str] = None
+    # SCORM 2004
+    completion_status: Optional[str] = None  # completed | incomplete | not attempted | unknown
+    success_status: Optional[str] = None  # passed | failed | unknown
+    score_scaled: Optional[float] = None  # -1.0 .. 1.0
 
 
 # ============ ENROLLMENT ============

@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
+import RichEditor from '@/components/app/RichEditor';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger,
 } from '@/components/ui/dialog';
@@ -337,8 +338,15 @@ function LessonEditor({ lesson, idx, total, open, onToggle, onSave, onDelete, on
             <Input value={form.summary} onChange={e => setForm(f => ({ ...f, summary: e.target.value }))} className="mt-1" data-testid={`editor-lesson-summary-${lesson.id}`} />
           </div>
           <div>
-            <Label>Contenu (Markdown)</Label>
-            <Textarea rows={8} value={form.content_md} onChange={e => setForm(f => ({ ...f, content_md: e.target.value }))} className="mt-1 font-mono-lite text-sm" data-testid={`editor-lesson-content-${lesson.id}`} />
+            <Label>Contenu de la leçon</Label>
+            <div className="mt-1">
+              <RichEditor
+                value={form.content_md}
+                onChange={(v) => setForm(f => ({ ...f, content_md: v }))}
+                placeholder="Rédigez le contenu de la leçon…"
+                testId={`editor-lesson-content-${lesson.id}`}
+              />
+            </div>
           </div>
           <div>
             <Label>Durée (min)</Label>

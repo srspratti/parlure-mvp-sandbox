@@ -398,13 +398,12 @@ class TestScorm:
         assert me_after["streak"] >= 1
         assert me_after.get("last_active_date") == datetime.now(timezone.utc).date().isoformat()
 
-    def test_scorm_track_incomplete_no_xp(self, teacher_headers, scorm_course):
-        """Teacher (owner) can post tracking but 'incomplete' → no XP change to enrollment. Uses teacher as tracker (no enrollment)."""
-        # Actually just call the endpoint with 'incomplete' as learner would; but we've already given +40. Use teacher who is not enrolled.
+    def test_scorm_track_requires_enrollment_400(self, teacher_headers, scorm_course):
+        """Iteration 3: /scorm/track now requires enrollment (was silently 200 in iteration 2).
+        Teacher is not enrolled → 400."""
         r = requests.post(f"{API}/courses/{scorm_course['id']}/scorm/track",
                           headers=teacher_headers, json={"lesson_status": "incomplete"}, timeout=15)
-        assert r.status_code == 200
-        # No enrollment for teacher → no XP/progress side effect (enrollment lookup fails silently)
+        assert r.status_code == 400, f"Expected 400 when not enrolled, got {r.status_code} {r.text[:200]}"
 
     def test_delete_scorm(self, teacher_headers, scorm_course):
         r = requests.delete(f"{API}/courses/{scorm_course['id']}/scorm",

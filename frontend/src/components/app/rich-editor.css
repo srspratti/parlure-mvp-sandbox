@@ -1,0 +1,49 @@
+.rich-editor .ql-toolbar {
+  border-color: #E2D9D0;
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
+  background: #FDFBF7;
+  font-family: 'Manrope', sans-serif;
+}
+.rich-editor .ql-container {
+  border-color: #E2D9D0;
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
+  background: #ffffff;
+  font-family: 'Manrope', sans-serif;
+  font-size: 15px;
+  min-height: 180px;
+}
+.rich-editor .ql-editor {
+  min-height: 160px;
+  color: #1A1A1A;
+}
+.rich-editor .ql-editor h1,
+.rich-editor .ql-editor h2,
+.rich-editor .ql-editor h3 {
+  font-family: 'Playfair Display', serif;
+  color: #1A1A1A;
+}
+.rich-editor .ql-editor blockquote {
+  border-left: 3px solid #8B1E41;
+  padding-left: 12px;
+  color: #4A4A4A;
+  font-style: italic;
+}
+.rich-editor .ql-snow.ql-toolbar button.ql-active,
+.rich-editor .ql-snow.ql-toolbar .ql-picker-label.ql-active,
+.rich-editor .ql-snow.ql-toolbar .ql-picker-item.ql-selected {
+  color: #8B1E41;
+}
+.rich-editor .ql-snow.ql-toolbar button:hover .ql-stroke,
+.rich-editor .ql-snow.ql-toolbar button.ql-active .ql-stroke {
+  stroke: #8B1E41;
+}
+.rich-editor .ql-snow.ql-toolbar button:hover .ql-fill,
+.rich-editor .ql-snow.ql-toolbar button.ql-active .ql-fill {
+  fill: #8B1E41;
+}
+.rich-editor .ql-editor.ql-blank::before {
+  color: #94a3b8;
+  font-style: normal;
+}

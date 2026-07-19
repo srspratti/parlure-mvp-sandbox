@@ -23,13 +23,20 @@ export default function Profile() {
     bio: user?.bio || '',
     dialect_preference: user?.dialect_preference || 'both',
     level: user?.level || 'A1',
+    hourly_rate: user?.hourly_rate ?? '',
   });
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
     setSaving(true);
     try {
-      await api.patch('/auth/me', form);
+      const body = { ...form };
+      if (body.hourly_rate === '' || body.hourly_rate === null || body.hourly_rate === undefined) {
+        delete body.hourly_rate;
+      } else {
+        body.hourly_rate = parseFloat(body.hourly_rate);
+      }
+      await api.patch('/auth/me', body);
       await refresh();
       toast.success('Profil mis à jour');
     } catch { toast.error('Erreur'); }
@@ -81,6 +88,24 @@ export default function Profile() {
               </Select>
             </div>
           </div>
+
+          {user?.role === 'teacher' && (
+            <div className="pt-4 border-t border-[#E2D9D0]">
+              <Label>Tarif horaire (USD/heure)</Label>
+              <p className="text-xs text-ink-2 mt-1 mb-2">Laissez vide pour donner des cours privés gratuitement. Sinon, les apprenants paieront ce tarif × durée avant de vous demander un cours.</p>
+              <div className="relative max-w-[200px]">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-2 font-semibold">$</span>
+                <Input
+                  type="number" min="0" step="1"
+                  className="pl-7"
+                  placeholder="Ex: 45"
+                  value={form.hourly_rate}
+                  onChange={e => setForm(f => ({ ...f, hourly_rate: e.target.value }))}
+                  data-testid="profile-hourly-rate-input"
+                />
+              </div>
+            </div>
+          )}
 
           <div className="pt-4 flex justify-end">
             <Button onClick={save} disabled={saving} className="rounded-full bg-bordeaux hover:bg-bordeaux-dark text-white h-11 px-6" data-testid="profile-save-btn">

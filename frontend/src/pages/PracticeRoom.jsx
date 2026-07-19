@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Nav from '@/components/app/Nav';
-import { api, wsSignalUrl } from '@/lib/api';
+import { api, wsSignalUrl, getIceServers } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -33,26 +33,37 @@ export default function PracticeRoom() {
   const localStreamRef = useRef(null);
   const peerIdRef = useRef(null);
 
-  // Load room + generate topic prompts via AI
+  const [followups, setFollowups] = useState([]);
+  const [promptLoading, setPromptLoading] = useState(false);
+
+  // Load room + fetch first AI prompt
   useEffect(() => {
     let mounted = true;
     api.get(`/practice/rooms/${roomId}`).then(r => {
       if (!mounted) return;
       setRoom(r.data);
-      // Generate 3 conversation prompts (non-blocking; fallback if fails)
-      const topic = r.data.topic || 'les activités quotidiennes';
-      api.post('/ai/exercises', { topic: `conversation starters: ${topic}`, level: r.data.level || 'A1', count: 3 })
-        .then(rr => {
-          if (Array.isArray(rr.data) && rr.data.length) {
-            setPrompts(rr.data.map(e => e.prompt).slice(0, 3));
-          } else {
-            setPrompts(defaultPrompts(topic));
-          }
-        })
-        .catch(() => setPrompts(defaultPrompts(topic)));
+      fetchAiPrompt();
     });
     return () => { mounted = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roomId]);
+
+  const fetchAiPrompt = async () => {
+    setPromptLoading(true);
+    try {
+      const r = await api.post(`/practice/rooms/${roomId}/prompt-next`);
+      setPrompts([r.data.prompt]);
+      setFollowups(r.data.followups || []);
+      // Broadcast to peer so both sides see the same prompt
+      try {
+        wsRef.current?.send(JSON.stringify({ type: 'ai-prompt', prompt: r.data.prompt, followups: r.data.followups }));
+      } catch {}
+    } catch {
+      setPrompts(defaultPrompts(''));
+    } finally {
+      setPromptLoading(false);
+    }
+  };
 
   // Session timer
   useEffect(() => {
@@ -114,6 +125,9 @@ export default function PracticeRoom() {
             try { await pc.addIceCandidate(msg.candidate); } catch {}
           } else if (msg.type === 'chat') {
             setChat(c => [...c, { from: msg.name || 'Partenaire', text: msg.text, me: false }]);
+          } else if (msg.type === 'ai-prompt') {
+            setPrompts([msg.prompt]);
+            setFollowups(msg.followups || []);
           } else if (msg.type === 'peer-left') {
             toast('Votre partenaire a quitté la salle.');
             setConnected(false);
@@ -218,13 +232,32 @@ export default function PracticeRoom() {
           )}
 
           <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-            <div className="text-xs uppercase tracking-widest text-warm">Idées de conversation</div>
-            <ul className="mt-3 space-y-3 text-sm">
-              {prompts.length === 0 && <li className="text-bone/50 italic">Chargement des suggestions…</li>}
-              {prompts.map((p, i) => (
-                <li key={i} className="text-bone/90 border-l-2 border-warm/70 pl-3 italic">{p}</li>
-              ))}
-            </ul>
+            <div className="flex items-center justify-between">
+              <div className="text-xs uppercase tracking-widest text-warm">Idées de conversation</div>
+              <button
+                onClick={fetchAiPrompt}
+                disabled={promptLoading}
+                className="text-[11px] uppercase tracking-widest text-warm hover:text-warm/70 disabled:opacity-50 inline-flex items-center gap-1"
+                data-testid="regen-prompt-btn"
+              >
+                {promptLoading ? '…' : 'IA · Nouvelle'}
+              </button>
+            </div>
+            {prompts.length > 0 && (
+              <div className="mt-3 text-lg font-display italic border-l-2 border-warm/70 pl-3 leading-snug">
+                « {prompts[0]} »
+              </div>
+            )}
+            {followups.length > 0 && (
+              <ul className="mt-3 space-y-2 text-sm text-bone/80">
+                {followups.map((f, i) => (
+                  <li key={i} className="pl-3 border-l border-white/10 italic">↳ {f}</li>
+                ))}
+              </ul>
+            )}
+            {prompts.length === 0 && (
+              <div className="mt-3 text-bone/50 italic text-sm">Chargement…</div>
+            )}
           </div>
 
           {chatOpen && (

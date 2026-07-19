@@ -16,9 +16,37 @@ logger = logging.getLogger("bonjour.scorm")
 SCORM_CONTENT_DIR = Path(__file__).parent / "scorm_content"
 SCORM_CONTENT_DIR.mkdir(parents=True, exist_ok=True)
 
+MAX_SCORM_ZIP_BYTES = 50 * 1024 * 1024  # 50 MB
+ALLOWED_MIMES = {"application/zip", "application/x-zip-compressed", "application/octet-stream"}
+
 
 class ScormError(Exception):
     pass
+
+
+def validate_upload(content_type: str | None, size_bytes: int) -> None:
+    """Guard-rails BEFORE unzipping — raise ScormError on violation."""
+    if size_bytes > MAX_SCORM_ZIP_BYTES:
+        raise ScormError(f"File too large ({size_bytes // (1024*1024)} MB). Max 50 MB.")
+    if content_type and content_type.lower() not in ALLOWED_MIMES:
+        raise ScormError(f"Unsupported file type: {content_type}. Please upload a .zip package.")
+
+
+def detect_scorm_version(course_dir: Path) -> str:
+    """Return '1.2' or '2004' by inspecting imsmanifest.xml for the schemaversion tag."""
+    manifest = None
+    for p in course_dir.rglob("imsmanifest.xml"):
+        manifest = p
+        break
+    if not manifest:
+        return "1.2"
+    try:
+        text = manifest.read_text(encoding="utf-8", errors="ignore")
+    except Exception:
+        return "1.2"
+    if "2004" in text.lower() or "adlseq" in text.lower() or "adlnav" in text.lower():
+        return "2004"
+    return "1.2"
 
 
 def _safe_extract(zf: zipfile.ZipFile, dest: Path) -> None:

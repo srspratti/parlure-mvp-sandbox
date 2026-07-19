@@ -23,8 +23,11 @@ from routers.courses_router import router as courses_router  # noqa: E402
 from routers.ai_router import router as ai_router  # noqa: E402
 from routers.flashcards_router import router as flashcards_router  # noqa: E402
 from routers.practice_router import router as practice_router, ws_signal_endpoint  # noqa: E402
+from routers.practice_ai_router import router as practice_ai_router  # noqa: E402
 from routers.private_router import router as private_router  # noqa: E402
 from routers.stats_router import router as stats_router  # noqa: E402
+from routers.payments_router import router as payments_router  # noqa: E402
+from routers.certificate_router import router as certificate_router  # noqa: E402
 
 logging.basicConfig(
     level=logging.INFO,
@@ -40,8 +43,11 @@ app.include_router(courses_router)
 app.include_router(ai_router)
 app.include_router(flashcards_router)
 app.include_router(practice_router)
+app.include_router(practice_ai_router)
 app.include_router(private_router)
 app.include_router(stats_router)
+app.include_router(payments_router)
+app.include_router(certificate_router)
 
 
 # Static SCORM content — served under /api/scorm so the ingress routes it to the backend

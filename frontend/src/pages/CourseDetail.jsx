@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
-import { ArrowRight, PlayCircle, Sparkles, CheckCircle2, Users, Clock, GraduationCap, FileArchive } from 'lucide-react';
+import { ArrowRight, PlayCircle, Sparkles, CheckCircle2, Users, Clock, GraduationCap, FileArchive, Award } from 'lucide-react';
+import { API_BASE } from '@/lib/api';
 
 export default function CourseDetail() {
   const { id } = useParams();
@@ -39,6 +40,23 @@ export default function CourseDetail() {
   if (!course) return (
     <div className="min-h-screen bg-bone"><Nav /><div className="max-w-[1360px] mx-auto p-10 text-ink-2">Chargement…</div></div>
   );
+
+  const downloadCert = async (e, courseId) => {
+    e.preventDefault();
+    try {
+      const resp = await fetch(`${API_BASE}/certificate/${courseId}`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('bonjour_token')}` },
+      });
+      if (!resp.ok) { toast.error('Certificat indisponible'); return; }
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `certificat-bonjour.pdf`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch { toast.error('Téléchargement échoué'); }
+  };
 
   const lessons = course.lessons || [];
   const completed = new Set(enrollment?.completed_lessons || []);
@@ -115,6 +133,16 @@ export default function CourseDetail() {
                     <PlayCircle className="h-4 w-4 mr-2" />
                     Continuer la leçon
                   </Button>
+                  {enrollment.progress_pct >= 100 && (
+                    <a
+                      href={`${API_BASE}/certificate/${id}?_t=${localStorage.getItem('bonjour_token')}`}
+                      onClick={(e) => downloadCert(e, id)}
+                      className="mt-3 inline-flex items-center justify-center gap-1.5 w-full rounded-full h-11 border border-bordeaux/30 text-bordeaux hover:bg-bordeaux/5 text-sm font-semibold"
+                      data-testid="download-certificate-btn"
+                    >
+                      <Award className="h-4 w-4" /> Télécharger le certificat
+                    </a>
+                  )}
                 </>
               ) : (
                 <>

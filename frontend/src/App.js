@@ -21,6 +21,8 @@ import CourseBuilder from '@/pages/CourseBuilder';
 import CourseEditor from '@/pages/CourseEditor';
 import ScormPlayer from '@/pages/ScormPlayer';
 import Profile from '@/pages/Profile';
+import PaymentSuccess from '@/pages/PaymentSuccess';
+import PaymentCancel from '@/pages/PaymentCancel';
 import Protected from '@/components/app/Protected';
 
 export default function App() {
@@ -44,6 +46,8 @@ export default function App() {
             <Route path="/private-classes" element={<Protected><PrivateClasses /></Protected>} />
             <Route path="/ai-partner" element={<Protected><AIPartner /></Protected>} />
             <Route path="/profile" element={<Protected><Profile /></Protected>} />
+            <Route path="/payment/success" element={<Protected><PaymentSuccess /></Protected>} />
+            <Route path="/payment/cancel" element={<Protected><PaymentCancel /></Protected>} />
 
             <Route path="/teacher" element={<Protected roles={['teacher']}><TeacherDashboard /></Protected>} />
             <Route path="/teacher/course-builder" element={<Protected roles={['teacher']}><CourseBuilder /></Protected>} />

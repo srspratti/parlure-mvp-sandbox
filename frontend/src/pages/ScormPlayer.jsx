@@ -6,8 +6,8 @@ import { toast } from 'sonner';
 import { ArrowLeft, Maximize2, Loader2, CheckCircle2 } from 'lucide-react';
 
 /**
- * Full-screen SCORM 1.2 player.
- * Exposes `window.API` (SCORM 1.2 runtime) to the same-origin iframe.
+ * Full-screen SCORM 1.2 + 2004 player.
+ * Exposes `window.API` (1.2) AND `window.API_1484_11` (2004) to the same-origin iframe.
  */
 export default function ScormPlayer() {
   const { id: courseId } = useParams();
@@ -20,30 +20,41 @@ export default function ScormPlayer() {
   const cmiRef = useRef({});
   const startedRef = useRef(false);
 
-  // Install SCORM 1.2 API on window
+  // Install SCORM 1.2 + 2004 APIs on window
   useEffect(() => {
     const cmi = cmiRef.current;
 
     const commit = async () => {
       try {
         await api.post(`/courses/${courseId}/scorm/track`, {
-          lesson_status: cmi['cmi.core.lesson_status'] || cmi['cmi.completion_status'],
-          score_raw: numOrNull(cmi['cmi.core.score.raw']),
-          score_max: numOrNull(cmi['cmi.core.score.max']),
-          score_min: numOrNull(cmi['cmi.core.score.min']),
-          session_time: cmi['cmi.core.session_time'],
-          total_time: cmi['cmi.core.total_time'],
-          location: cmi['cmi.core.lesson_location'],
+          // SCORM 1.2 keys
+          lesson_status: cmi['cmi.core.lesson_status'],
+          score_raw: numOrNull(cmi['cmi.core.score.raw'] ?? cmi['cmi.score.raw']),
+          score_max: numOrNull(cmi['cmi.core.score.max'] ?? cmi['cmi.score.max']),
+          score_min: numOrNull(cmi['cmi.core.score.min'] ?? cmi['cmi.score.min']),
+          session_time: cmi['cmi.core.session_time'] ?? cmi['cmi.session_time'],
+          total_time: cmi['cmi.core.total_time'] ?? cmi['cmi.total_time'],
+          location: cmi['cmi.core.lesson_location'] ?? cmi['cmi.location'],
           suspend_data: cmi['cmi.suspend_data'],
+          // SCORM 2004 keys
+          completion_status: cmi['cmi.completion_status'],
+          success_status: cmi['cmi.success_status'],
+          score_scaled: numOrNull(cmi['cmi.score.scaled']),
         });
-        const ls = (cmi['cmi.core.lesson_status'] || '').toLowerCase();
+        const ls = (
+          cmi['cmi.core.lesson_status'] ||
+          cmi['cmi.completion_status'] ||
+          cmi['cmi.success_status'] ||
+          ''
+        ).toLowerCase();
         if (ls) setStatus(ls);
       } catch (e) {
         // swallow — SCORM content must not fail because of tracking errors
       }
     };
 
-    const API = {
+    // ---- SCORM 1.2 API ----
+    const API12 = {
       LMSInitialize: (_p) => { startedRef.current = true; return 'true'; },
       LMSFinish: (_p) => { commit(); return 'true'; },
       LMSGetValue: (el) => cmi[el] ?? '',
@@ -53,11 +64,23 @@ export default function ScormPlayer() {
       LMSGetErrorString: (_c) => '',
       LMSGetDiagnostic: (_c) => '',
     };
-    // Expose to iframe children (same-origin, so window.parent.API works)
-    window.API = API;
+    // ---- SCORM 2004 API ----
+    const API2004 = {
+      Initialize: (_p) => { startedRef.current = true; return 'true'; },
+      Terminate: (_p) => { commit(); return 'true'; },
+      GetValue: (el) => cmi[el] ?? '',
+      SetValue: (el, val) => { cmi[el] = String(val); return 'true'; },
+      Commit: (_p) => { commit(); return 'true'; },
+      GetLastError: () => '0',
+      GetErrorString: (_c) => '',
+      GetDiagnostic: (_c) => '',
+    };
+    window.API = API12;
+    window.API_1484_11 = API2004;
 
     return () => {
-      try { delete window.API; } catch { window.API = undefined; }
+      try { delete window.API; delete window.API_1484_11; }
+      catch { window.API = undefined; window.API_1484_11 = undefined; }
     };
   }, [courseId]);
 
@@ -102,7 +125,7 @@ export default function ScormPlayer() {
             <ArrowLeft className="h-4 w-4" /> Retour au cours
           </button>
           <div className="flex items-center gap-3">
-            <div className="text-xs uppercase tracking-widest text-bone/60">SCORM 1.2</div>
+            <div className="text-xs uppercase tracking-widest text-bone/60">SCORM {course.scorm_version || '1.2'}</div>
             <StatusPill status={status} />
             <button onClick={goFullscreen} className="text-bone/70 hover:text-bone" title="Plein écran" data-testid="scorm-fullscreen-btn">
               <Maximize2 className="h-4 w-4" />
