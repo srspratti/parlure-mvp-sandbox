@@ -9,7 +9,21 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { ArrowLeft, CheckCircle2, XCircle, ChevronRight, Sparkles, BookOpen, Volume2 } from 'lucide-react';
+import DOMPurify from 'dompurify';
 import '@/components/app/rich-editor.css';
+
+// Whitelist of tags/attrs the lesson editor (TipTap) can produce.
+const SANITIZE_CONFIG = {
+  ALLOWED_TAGS: ['p','br','strong','em','u','h1','h2','h3','h4','ul','ol','li','blockquote','a','code','pre','hr','span'],
+  ALLOWED_ATTR: ['href','target','rel','class'],
+  ALLOW_DATA_ATTR: false,
+};
+
+function sanitizeLessonHtml(html) {
+  const clean = DOMPurify.sanitize(html || '', SANITIZE_CONFIG);
+  // Force safe link targets
+  return clean.replace(/<a /g, '<a rel="noopener noreferrer" target="_blank" ');
+}
 
 function isHtml(s) {
   return typeof s === 'string' && /<\/?(p|h[1-6]|ul|ol|li|strong|em|blockquote|div|br|a|span)\b/i.test(s);
@@ -93,7 +107,11 @@ export default function LessonPlayer() {
         {lesson.content_md && (
           <article className="mt-10 rounded-2xl border border-[#E2D9D0] bg-white p-8 prose prose-slate max-w-none rich-editor" data-testid="lesson-content">
             {isHtml(lesson.content_md) ? (
-              <div className="rich-editor-render !p-0" dangerouslySetInnerHTML={{ __html: lesson.content_md }} />
+              <div
+                className="rich-editor-render !p-0"
+                data-testid="lesson-html-content"
+                dangerouslySetInnerHTML={{ __html: sanitizeLessonHtml(lesson.content_md) }}
+              />
             ) : (
               <MarkdownLite text={lesson.content_md} />
             )}

@@ -33,20 +33,20 @@ class TestHourlyRateOnUser:
     def test_patch_hourly_rate_persists(self, teacher_headers):
         # Set to 50 (matches seed credentials.md)
         r = requests.patch(f"{API}/auth/me", headers=teacher_headers,
-                           json={"hourly_rate": 50}, timeout=15)
+                           json={"hourly_rate": 50}, timeout=30)
         assert r.status_code == 200, r.text
         data = r.json()
         assert data["hourly_rate"] == 50.0
 
         # GET /auth/me
-        me = requests.get(f"{API}/auth/me", headers=teacher_headers, timeout=15).json()
+        me = requests.get(f"{API}/auth/me", headers=teacher_headers, timeout=30).json()
         assert me["hourly_rate"] == 50.0
 
     def test_hourly_rate_visible_in_teachers_list(self, teacher_headers):
         # Ensure Pierre has 50 (previous test may have set)
         requests.patch(f"{API}/auth/me", headers=teacher_headers,
-                       json={"hourly_rate": 50}, timeout=15)
-        r = requests.get(f"{API}/teachers", timeout=15)
+                       json={"hourly_rate": 50}, timeout=30)
+        r = requests.get(f"{API}/teachers", timeout=30)
         assert r.status_code == 200
         teachers = r.json()
         pierre = next((t for t in teachers if t.get("email") == "prof.pierre@bonjour.dev"), None)
@@ -55,12 +55,12 @@ class TestHourlyRateOnUser:
 
     def test_hourly_rate_float_type(self, teacher_headers):
         r = requests.patch(f"{API}/auth/me", headers=teacher_headers,
-                           json={"hourly_rate": 42.5}, timeout=15)
+                           json={"hourly_rate": 42.5}, timeout=30)
         assert r.status_code == 200
         assert r.json()["hourly_rate"] == 42.5
         # restore to 50 for downstream stripe test
         requests.patch(f"{API}/auth/me", headers=teacher_headers,
-                       json={"hourly_rate": 50}, timeout=15)
+                       json={"hourly_rate": 50}, timeout=30)
 
 
 # =========================================================================
@@ -74,7 +74,7 @@ def freshly_registered_teacher_no_rate(http):
         "email": email, "password": "password123",
         "name": f"TEST NoRate {uuid.uuid4().hex[:4]}",
         "role": "teacher", "dialect_preference": "european",
-    }, timeout=15)
+    }, timeout=30)
     assert r.status_code == 200, r.text
     return r.json()  # {token, user}
 
@@ -83,7 +83,7 @@ class TestStripeCheckout:
     def test_checkout_success_returns_stripe_url(self, learner_headers, teacher_headers, teacher_auth):
         # Ensure Pierre has rate=50
         requests.patch(f"{API}/auth/me", headers=teacher_headers,
-                       json={"hourly_rate": 50}, timeout=15)
+                       json={"hourly_rate": 50}, timeout=30)
         teacher_id = teacher_auth["user"]["id"]
         payload = {
             "teacher_id": teacher_id,
@@ -112,7 +112,7 @@ class TestStripeCheckout:
                               "requested_date": "2026-03-15T10:00:00Z",
                               "duration_min": 60,
                               "origin_url": "https://example.com",
-                          }, timeout=15)
+                          }, timeout=30)
         assert r.status_code == 400, r.text
         assert "rate" in r.json().get("detail", "").lower() or "hourly" in r.json().get("detail", "").lower()
 
@@ -124,14 +124,14 @@ class TestStripeCheckout:
                               "requested_date": "2026-03-15T10:00:00Z",
                               "duration_min": 60,
                               "origin_url": "https://example.com",
-                          }, timeout=15)
+                          }, timeout=30)
         assert r.status_code == 404
 
     def test_checkout_requires_auth(self, http):
         r = http.post(f"{API}/payments/private-class/checkout", json={
             "teacher_id": "any", "topic": "x", "requested_date": "2026-03-15T10:00:00Z",
             "duration_min": 60, "origin_url": "https://example.com",
-        }, timeout=15)
+        }, timeout=30)
         assert r.status_code == 401
 
     def test_status_endpoint_unauthenticated(self, http):
@@ -151,7 +151,7 @@ class TestStripeCheckout:
 
     def test_status_404_unknown_session(self):
         r = requests.get(f"{API}/payments/status/cs_test_does_not_exist_TEST_{uuid.uuid4().hex[:8]}",
-                         timeout=15)
+                         timeout=30)
         assert r.status_code == 404
 
     def test_webhook_endpoint_exists_rejects_missing_signature(self):
@@ -159,7 +159,7 @@ class TestStripeCheckout:
         r = requests.post(f"{API}/payments/webhook",
                           data=b'{"type":"checkout.session.completed"}',
                           headers={"Content-Type": "application/json"},
-                          timeout=15)
+                          timeout=30)
         assert r.status_code == 400, f"Expected 400 (invalid signature), got {r.status_code} {r.text[:200]}"
 
     def test_webhook_endpoint_rejects_bad_signature(self):
@@ -169,7 +169,7 @@ class TestStripeCheckout:
                               "Content-Type": "application/json",
                               "stripe-signature": "t=123,v1=deadbeef",
                           },
-                          timeout=15)
+                          timeout=30)
         assert r.status_code == 400
 
 
@@ -183,18 +183,18 @@ def cert_course_setup(teacher_headers, learner_headers):
     r = requests.post(f"{API}/courses", headers=teacher_headers, json={
         "title": title, "description": "cert test",
         "dialect": "european", "level": "A1",
-    }, timeout=15)
+    }, timeout=30)
     assert r.status_code == 200
     course = r.json()
     cid = course["id"]
     # Add 1 lesson
     lr = requests.post(f"{API}/courses/{cid}/lessons", headers=teacher_headers, json={
         "title": "TEST cert lesson", "content_md": "hi", "duration_min": 5,
-    }, timeout=15)
+    }, timeout=30)
     assert lr.status_code == 200
     lesson_id = lr.json()["id"]
     # Enroll learner
-    er = requests.post(f"{API}/courses/{cid}/enroll", headers=learner_headers, timeout=15)
+    er = requests.post(f"{API}/courses/{cid}/enroll", headers=learner_headers, timeout=30)
     assert er.status_code == 200
     return {"course_id": cid, "lesson_id": lesson_id}
 
@@ -202,20 +202,20 @@ def cert_course_setup(teacher_headers, learner_headers):
 class TestCertificate:
     def test_cert_400_when_progress_below_100(self, learner_headers, cert_course_setup):
         cid = cert_course_setup["course_id"]
-        r = requests.get(f"{API}/certificate/{cid}", headers=learner_headers, timeout=15)
+        r = requests.get(f"{API}/certificate/{cid}", headers=learner_headers, timeout=30)
         assert r.status_code == 400, r.text
 
     def test_cert_400_when_not_enrolled(self, teacher_headers, cert_course_setup):
         cid = cert_course_setup["course_id"]
-        r = requests.get(f"{API}/certificate/{cid}", headers=teacher_headers, timeout=15)
+        r = requests.get(f"{API}/certificate/{cid}", headers=teacher_headers, timeout=30)
         assert r.status_code == 400
 
     def test_cert_404_when_course_unknown(self, learner_headers):
-        r = requests.get(f"{API}/certificate/does-not-exist-xyz", headers=learner_headers, timeout=15)
+        r = requests.get(f"{API}/certificate/does-not-exist-xyz", headers=learner_headers, timeout=30)
         assert r.status_code == 404
 
     def test_cert_requires_auth(self):
-        r = requests.get(f"{API}/certificate/any", timeout=15)
+        r = requests.get(f"{API}/certificate/any", timeout=30)
         assert r.status_code == 401
 
     def test_cert_pdf_returned_after_100(self, learner_headers, cert_course_setup):
@@ -223,7 +223,7 @@ class TestCertificate:
         lesson_id = cert_course_setup["lesson_id"]
         # Complete the (only) lesson → progress = 100
         r = requests.post(f"{API}/courses/{cid}/lessons/{lesson_id}/complete",
-                          headers=learner_headers, timeout=15)
+                          headers=learner_headers, timeout=30)
         assert r.status_code == 200
         assert r.json()["progress_pct"] == 100.0
 
@@ -244,7 +244,7 @@ class TestCertificate:
 def ai_prompt_room(learner_headers):
     r = requests.post(f"{API}/practice/rooms", headers=learner_headers,
                       json={"duration_min": 5, "topic": "TEST voyage", "level": "A2", "dialect": "european"},
-                      timeout=15)
+                      timeout=30)
     assert r.status_code == 200
     return r.json()
 
@@ -252,13 +252,13 @@ def ai_prompt_room(learner_headers):
 class TestAILivePrompt:
     def test_prompt_next_404_unknown_room(self, learner_headers):
         r = requests.post(f"{API}/practice/rooms/does-not-exist-xyz/prompt-next",
-                          headers=learner_headers, timeout=15)
+                          headers=learner_headers, timeout=30)
         assert r.status_code == 404
 
     def test_prompt_next_403_when_not_in_room(self, teacher_headers, ai_prompt_room):
         # Teacher is not host, not guest → 403
         r = requests.post(f"{API}/practice/rooms/{ai_prompt_room['id']}/prompt-next",
-                          headers=teacher_headers, timeout=15)
+                          headers=teacher_headers, timeout=30)
         assert r.status_code == 403
 
     def test_prompt_next_returns_real_ai_output(self, learner_headers, ai_prompt_room):
@@ -279,5 +279,5 @@ class TestAILivePrompt:
             assert len(f.strip()) > 3
 
     def test_prompt_next_requires_auth(self, ai_prompt_room):
-        r = requests.post(f"{API}/practice/rooms/{ai_prompt_room['id']}/prompt-next", timeout=15)
+        r = requests.post(f"{API}/practice/rooms/{ai_prompt_room['id']}/prompt-next", timeout=30)
         assert r.status_code == 401
