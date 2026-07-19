@@ -1,0 +1,49 @@
+{
+  "summary": "First E2E testing iteration on Bonjour LMS. Backend: 42 pytest cases across auth, courses, AI (Claude Sonnet 4.5 course/flashcards/exercises/conversation SSE), enrollment+lessons, flashcards SM-2, practice rooms, private classes, teachers, stats/leaderboard/badges, and WebRTC signaling all PASS (100%). Frontend: Landing, learner+teacher login/redirects, dashboard stats, courses catalog+detail, flashcards add, private-class request dialog, practice page, AI Partner SSE stream (French + English translation blocks rendering), and CourseBuilder AI mode all verified. AI integration (Claude Sonnet 4.5 via EMERGENT_LLM_KEY) is REAL — course generation produced content_md, vocabulary and exercises; conversation stream produced authentic Québécois French + [EN] translation.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "server.py", "issue": "Unused imports (asyncio, datetime, timedelta) and dual `import models` + `from models import ...` — cosmetic only"}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/backend/tests/conftest.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py is ~633 lines — approaching the 700 line threshold; consider splitting by domain (auth/courses/ai/practice/private-classes/gamification) into routers for maintainability.",
+    "In backend server.py `import models` (line 19) is unused after individual `from models import ...` imports; also `asyncio`, `datetime`, `timedelta` are unused at module top. Purely cosmetic.",
+    "PracticeRoom completion awards XP based on room.duration_min unconditionally — a caller could still create a very long room and get XP; consider capping.",
+    "check_badges is computed every call to /me/stats but not persisted; that's fine for MVP but consider persisting `earned_badges` to enable earned_at timestamps.",
+    "conversation_partner_stream `session_id` defaults to `conv-{user_id}` — sharing state across independent tabs. Frontend already generates a unique per-mount session_id which is good; document this."
+  ],
+  "updated_files": [
+    "/app/backend/tests/backend_test.py",
+    "/app/backend/tests/conftest.py"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "Learner: test.learner@bonjour.dev / password123 · Teacher: prof.pierre@bonjour.dev / password123 (both from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Backend tests created (with TEST_ prefix): several manual/AI-generated courses, flashcards, a practice room, a private class request accepted by teacher (which also spawned a practice room), and one TEST_ user for register test. All new data uses TEST_ prefix or unique UUIDs and does not touch seed users.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend pytest suite at /app/backend/tests/backend_test.py is xdist-safe (each class self-contained; TestEnrollment discovers a course with lessons at runtime rather than relying on cross-class pytest state). AI tests each call the provider ONCE (course-gen ~30s, conversation SSE up to 45s). Reuse the same file for regression. Frontend testids to know: `login-email-input`, `login-password-input`, `login-submit-btn`, `hero-signup-btn`, `courses-search-input`, `courses-level-filter`, `courses-dialect-filter`, `enroll-btn`, `course-cta-card`, `add-card-btn`, `ai-generate-cards-btn`, `chat-input`/`chat-send-btn` (practice room chat), `ai-chat-input`/`ai-chat-send-btn` (AI Partner), `ai-chat-box`, `request-class-btn`, `pc-topic-input`/`pc-date-input`/`pc-teacher-select`/`pc-submit-btn`, `create-room-btn`, `ai-mode-toggle` (CourseBuilder). AI Partner strips `[EN]` marker from DOM and renders English inside an italic div; assert on that italic div, NOT on `[EN]` substring.",
+  "notable_verifications": {
+    "ai_course_generate": "Claude Sonnet 4.5 produced 2 lessons w/ non-trivial content_md (>30 chars), vocabulary and exercises for course 'TEST AI Course'. is_ai_generated=true persisted.",
+    "ai_conversation_sse": "Response streamed 27+ chunks with '[EN]' translation block in <55s. Content authentic Québécois French (used 'jaser' from Quebec) when dialect=quebec on frontend.",
+    "ai_flashcards": "Generated 5 flashcards with front/back/example.",
+    "ai_exercises": "Generated 3 exercises with kind/prompt/answer.",
+    "websocket_signaling": "Verified: peer connects → receives {type:'peers', peers:[]}. Second peer receives peers=[peerA]. First peer receives peer-joined. Direct offer/answer relay to {to:peerB} works with `from` field added by server.",
+    "xp_award": "Completing a lesson awarded +20 XP (verified via /auth/me before/after).",
+    "sm2_algorithm": "Card with quality=5 → repetitions=1, interval=1, ef increases from 2.5.",
+    "role_gates": "Learner POST /courses → 403. Non-teacher POST /private-classes/{id}/decline → 403. Complete lesson without enrollment → 400.",
+    "idempotent_enrollment": "Second POST /enroll returns existing enrollment.",
+    "host_join_own_room": "Host joining own room does not overwrite guest fields."
+  }
+}
