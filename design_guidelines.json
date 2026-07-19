@@ -1,0 +1,101 @@
+{
+  "theme": "light",
+  "app_type": "hybrid_fullstack",
+  "target_audience": "Serious adult French learners, professionals, expats moving to Quebec/France.",
+  "emotional_tone": "Sophisticated, elegant, editorial, cultural, premium.",
+  "typography": {
+    "headings": {
+      "font_family": "Playfair Display",
+      "css_classes": "font-serif tracking-tight text-[#1A1A1A]",
+      "usage": "Use for all main H1-H3 tags on marketing pages and major dashboard headers."
+    },
+    "body": {
+      "font_family": "Manrope",
+      "css_classes": "font-sans leading-relaxed text-[#4A4A4A]",
+      "usage": "Use for UI elements, cards, and data-dense dashboards."
+    },
+    "accents": {
+      "css_classes": "uppercase tracking-[0.2em] text-xs font-semibold text-[#8B1E41]"
+    }
+  },
+  "colors": {
+    "primary_brand": "#8B1E41", 
+    "primary_brand_hover": "#6C1632",
+    "secondary": "#1E293B",
+    "background_base": "#FDFBF7",
+    "surface_card": "#FFFFFF",
+    "border_subtle": "#E2D9D0",
+    "accent_warm": "#D97757",
+    "text_primary": "#1A1A1A",
+    "text_secondary": "#64748B",
+    "status_success": "#2E7D32",
+    "status_warning": "#E65100"
+  },
+  "visual_enhancers": {
+    "borders": "1px solid border-[#E2D9D0] for cards, avoiding heavy box shadows.",
+    "shadows": "Subtle ambient shadows on hover: shadow-[0_8px_30px_rgba(139,30,65,0.06)]",
+    "surfaces": "Sticky headers should use glassmorphism: backdrop-blur-xl bg-[#FDFBF7]/80 border-b border-[#E2D9D0]."
+  },
+  "layouts": {
+    "spacing": "Generous spacing. Use p-8, p-12 for containers.",
+    "marketing_grid": "Asymmetric Bento Grid (grid-cols-1 md:grid-cols-12). Leave negative space intentionally.",
+    "dashboard_grid": "Dense functional grid (grid-cols-1 lg:grid-cols-4). Sidebar on left, main content right."
+  },
+  "components": {
+    "buttons": "Pill-shaped (rounded-full) or subtle radius (rounded-lg). Primary buttons should use bg-[#8B1E41] text-white hover:bg-[#6C1632].",
+    "cards": "Use pure HTML/Tailwind for marketing. Use Shadcn Card for dashboard elements with overridden border colors.",
+    "forms": "Shadcn inputs. Avoid native <input>."
+  },
+  "motion": {
+    "interactions": "Hover states must have hover:-translate-y-1 transition-transform duration-200.",
+    "page_transitions": "Framer motion for staggered list entrance in dashboards.",
+    "accessibility": "Always respect prefers-reduced-motion."
+  },
+  "accessibility": {
+    "contrast": "Ensure contrast ratio on text over primary color. Use Text Shadow over images if needed.",
+    "testing": "All interactive elements MUST include data-testid attribute."
+  },
+  "media": {
+    "image_urls": {
+      "hero_learner": {
+        "url": "https://images.pexels.com/photos/9159002/pexels-photo-9159002.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Young professional concentrating on laptop. Use for main landing page hero."
+      },
+      "culture_paris": {
+        "url": "https://images.pexels.com/photos/17560312/pexels-photo-17560312.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Elegant Parisian street scene. Use in features/culture section."
+      },
+      "culture_quebec": {
+        "url": "https://images.pexels.com/photos/7316153/pexels-photo-7316153.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Château Frontenac sunset. Use for dialect selection or culture section."
+      },
+      "video_call_tutor": {
+        "url": "https://images.unsplash.com/photo-1586985564150-11ee04838034?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2MDV8MHwxfHNlYXJjaHwzfHxvbmxpbmUlMjB0dXRvciUyMHZpZGVvJTIwY2FsbHxlbnwwfHx8fDE3ODQ0NTkyODF8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Video call example. Use for 'Private Class Booking' feature preview."
+      }
+    }
+  },
+  "instructions_to_main_agent": [
+    "Install dependencies: framer-motion, lucide-react, react-router-dom, @radix-ui/react-icons, sonner.",
+    "Configure Tailwind with the provided color palette in tailwind.config.js.",
+    "Import Google Fonts: 'Playfair Display' and 'Manrope' in index.css.",
+    "Build Shadcn components (Button, Card, Input, Dialog, Table) and override default Vercel styles to match the elegant French aesthetic.",
+    "Implement WebRTC placeholder UI using lucide-react icons for video/mic controls.",
+    "Construct the AI Course Builder UI to feel like an elegant form flow, not a standard CRUD page.",
+    "Ensure JWT Auth UI exists (Login/Signup) with role selection (Learner, Teacher, Community).",
+    "Use sonner for toast notifications."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "You tend to converge toward generic, 'on distribution' outputs. Avoid this.",
+    "DO NOT use dark colors as gradients.",
+    "Create depth through layered design elements with z-index hierarchy.",
+    "Use glass-morphism effects with backdrop filters (12-24px blur).",
+    "You MUST NOT apply universal transition (e.g., transition: all). Add transitions for specific interactive elements.",
+    "You MUST NOT center align the app container (.App { text-align: center; }).",
+    "Always use modern button styles with interaction animations.",
+    "NEVER use AI assistant Emoji characters for icons. Use lucide-react.",
+    "Every interaction needs micro-animations - hover states, transitions.",
+    "Use 2-3x more spacing than feels comfortable.",
+    "NEVER use placeholder URLs for images. Use the provided ones."
+  ]
+}
