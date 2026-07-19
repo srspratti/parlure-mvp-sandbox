@@ -40,24 +40,30 @@
 - Practice rooms (create/list/join/complete) + WebRTC signaling WebSocket + video call UI with chat & AI conversation prompts.
 - Private class requests with accept/decline (auto-creates practice room on accept).
 - Teachers directory.
-- Gamification: XP, level from XP (A1–C2), streak field, badges system with 8 seeded badges.
-- Leaderboard.
+- Gamification: XP, level from XP (A1–C2), 8 badges, leaderboard.
 - Full editorial-style landing page, dashboards, catalog, course detail, lesson player, flashcards session UI, practice marketplace, video room, private classes list, AI partner chat, teacher dashboard, course builder (AI mode / manual mode), profile.
+
+## Iteration 2 (2026-02, later same day)
+- **Server refactor**: `server.py` split into `db.py` + `routers/{auth,courses,ai,flashcards,practice,private,stats}_router.py` + `scorm_service.py` + `streak.py`. server.py is now a 92-line composition.
+- **SCORM 1.2**: POST/DELETE /api/courses/{id}/scorm (multipart upload), static mount at /api/scorm, POST /api/courses/{id}/scorm/track (persists CMI subset + auto-completes enrollment). Frontend `/courses/:id/scorm` full-screen iframe with `window.API` runtime. Manifest parsing supports `organizations→item` lookup, adlcp:scormtype='sco' fallback, and zip-slip prevention. Cascade-deletes tracking on SCORM removal.
+- **Lesson editor**: PATCH /api/courses/{id} + POST/PATCH/DELETE /api/courses/{id}/lessons + POST /reorder. Frontend `/teacher/courses/:id/edit` with metadata form, SCORM drop-zone, and per-lesson editor (title, summary, markdown content, vocabulary items, exercises MCQ/fill_blank/translate). Reordering via chevrons.
+- **Streak calculator**: `bump_streak()` called from lesson-complete, flashcard-review, practice-complete, AI-conversation, SCORM-completion endpoints. `reset_stale_streaks()` background asyncio task started on FastAPI `startup`, running every hour, resets `streak` to 0 for users whose `last_active_date` is ≥ 2 days ago.
+- **Test coverage**: 77/77 pytest tests passing (42 regression + 35 new).
 
 ## Prioritized Backlog
 ### P1 (near-term)
-- Streak calculation (currently stored as raw value, no daily update job).
-- SCORM 1.2 upload + iframe player.
-- Teacher edit-course UI (edit lessons after AI generation).
-- Course completion certificate.
+- Course completion certificate (PDF export).
+- Rich text editor for lesson content (currently raw markdown textarea).
+- Live conversation prompts in video room powered by AI (currently one-shot).
 
 ### P2 (later)
 - Payments for paid private classes (Stripe).
 - Live audio/video quality upgrades (TURN server).
 - Community feed / posts.
 - Mobile-responsive video room polish.
-- SCORM 2004 with full tracking.
+- SCORM 2004 with full sequencing/navigation tracking.
 - Multi-language support beyond French.
+- File-size and mime-type validation on SCORM upload.
 
 ## Test Credentials
 See `/app/memory/test_credentials.md`.

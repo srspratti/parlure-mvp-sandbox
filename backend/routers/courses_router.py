@@ -205,17 +205,27 @@ async def upload_scorm(course_id: str, file: UploadFile = File(...), user_id: st
 async def remove_scorm(course_id: str, user_id: str = Depends(get_current_user_id)):
     await _ensure_teacher_owns(course_id, user_id)
     remove_scorm_package(course_id)
-    await get_db().courses.update_one(
+    db = get_db()
+    await db.courses.update_one(
         {"id": course_id},
         {"$set": {"is_scorm": False, "scorm_url": None}},
     )
+    # Cascade-delete tracking rows so learners get a clean slate if course is re-uploaded
+    await db.scorm_tracking.delete_many({"course_id": course_id})
     return {"ok": True}
 
 
 @router.post("/courses/{course_id}/scorm/track")
 async def track_scorm(course_id: str, body: ScormTracking, user_id: str = Depends(get_current_user_id)):
-    """Persist CMI subset on Commit/Finish from the SCORM player."""
+    """Persist CMI subset on Commit/Finish from the SCORM player.
+
+    Caller must be enrolled in the course.
+    """
     db = get_db()
+    enr = await db.enrollments.find_one({"user_id": user_id, "course_id": course_id})
+    if not enr:
+        raise HTTPException(status_code=400, detail="Not enrolled in this course")
+
     doc = {
         "user_id": user_id,
         "course_id": course_id,
@@ -231,8 +241,7 @@ async def track_scorm(course_id: str, body: ScormTracking, user_id: str = Depend
     # If the SCO reports passed/completed, mark enrollment as 100 %.
     status_value = (body.lesson_status or "").lower()
     if status_value in ("passed", "completed"):
-        enr = await db.enrollments.find_one({"user_id": user_id, "course_id": course_id})
-        if enr and enr.get("progress_pct", 0) < 100:
+        if enr.get("progress_pct", 0) < 100:
             await db.enrollments.update_one(
                 {"user_id": user_id, "course_id": course_id},
                 {"$set": {"progress_pct": 100.0, "last_active": datetime.now(timezone.utc).isoformat()}},
